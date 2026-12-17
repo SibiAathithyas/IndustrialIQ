@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  @@include("../../partials/head/head-meta.html")
+  <title>IndustrialIQ | Equipment Monitoring</title>
+  @@include("../../partials/head/head-links.html")
+  <style>
+    .equipment-form-note { font-size: .82rem; color: var(--bs-secondary-color); }
+    .equipment-actions { white-space: nowrap; }
+    .equipment-actions .btn { margin-right: .25rem; }
+  </style>
+</head>
+<body>
+  <div>
+    @@include("../../partials/sidebar-collapse.html")
+    <div id="content" class="position-relative h-100">
+      @@include("../../partials/topbar-second.html")
+      <div class="custom-container industrial-dashboard">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-6">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge text-success-emphasis bg-success-subtle">EQUIPMENT MONITORING</span>
+              <span class="text-secondary small">SQLite equipment registry</span>
+            </div>
+            <h1 class="mb-1 fs-2">Equipment Monitoring</h1>
+            <p class="text-secondary mb-0">Register assets, update their registry details and review equipment condition.</p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#equipmentModal">+ Register equipment</button>
+            <a href="@@webRoot/pages/industrial/failure-prediction.html" class="btn btn-outline-primary">View failure risk →</a>
+          </div>
+        </div>
+
+        <div id="equipment-api-message" class="alert d-none" role="status" aria-live="polite"></div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-4 mb-6">
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-3">Active assets</div><div class="fs-2 fw-bold mb-1" id="equipment-total">—</div><div class="small text-primary">Registered equipment</div></div></div></div>
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-3">Healthy</div><div class="fs-2 fw-bold mb-1" id="equipment-healthy">—</div><div class="small text-success" id="equipment-healthy-note">Awaiting API data</div></div></div></div>
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-3">Needs attention</div><div class="fs-2 fw-bold mb-1" id="equipment-attention">—</div><div class="small text-warning">Based on registry status</div></div></div></div>
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-3">Offline</div><div class="fs-2 fw-bold mb-1" id="equipment-offline">—</div><div class="small text-secondary">Registry status</div></div></div></div>
+        </div>
+
+        <div class="card card-lg mb-6">
+          <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+              <h2 class="h4 mb-0">Registered equipment</h2>
+              <div class="d-flex align-items-center gap-2">
+                <label class="form-check-label small" for="show-retired">Show retired</label>
+                <input class="form-check-input mt-0" type="checkbox" id="show-retired">
+                <span id="equipment-data-badge" class="badge text-secondary-emphasis bg-secondary-subtle">Connecting…</span>
+              </div>
+            </div>
+            <p id="equipment-data-note" class="text-secondary small">Equipment records are retrieved from the IndustrialIQ API.</p>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Equipment</th><th>Location</th><th>Temperature</th><th>Vibration</th><th>Health</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="equipment-table-body"><tr><td colspan="7" class="text-secondary">Loading equipment…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mb-6">
+          <a href="@@webRoot/pages/industrial/maintenance-intelligence.html" class="btn btn-outline-primary">Maintenance intelligence</a>
+          <a href="@@webRoot/pages/industrial/rul-prediction.html" class="btn btn-outline-secondary">Check remaining useful life</a>
+          <a href="@@webRoot/pages/industrial/alerts-anomalies.html" class="btn btn-outline-secondary">Review alerts</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="equipmentModal" tabindex="-1" aria-labelledby="equipmentModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <form id="equipment-form">
+          <div class="modal-header">
+            <div>
+              <h5 class="modal-title" id="equipmentModalTitle">Register equipment</h5>
+              <div class="equipment-form-note">Registration stores the asset, operating pattern and initial maintenance schedule in SQLite.</div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div id="equipment-form-error" class="alert alert-danger d-none"></div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="equipment-id">Equipment ID *</label>
+                <input class="form-control" id="equipment-id" required minlength="2" maxlength="50" pattern="[A-Za-z0-9][A-Za-z0-9_-]*" placeholder="e.g. P-005">
+                <div class="equipment-form-note">Unique ID. It cannot be changed after registration.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="equipment-name">Equipment name *</label>
+                <input class="form-control" id="equipment-name" required minlength="2" maxlength="150" placeholder="e.g. Pump P-05">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="equipment-location">Location / production line *</label>
+                <input class="form-control" id="equipment-location" required minlength="2" maxlength="150" placeholder="e.g. Line 2">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="equipment-temperature">Temperature (°C) *</label>
+                <input class="form-control" id="equipment-temperature" type="number" min="0" max="1000" step="0.1" required value="25">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="equipment-vibration">Vibration (mm/s) *</label>
+                <input class="form-control" id="equipment-vibration" type="number" min="0" max="1000" step="0.1" required value="0">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="equipment-health">Initial health score (%) *</label>
+                <input class="form-control" id="equipment-health" type="number" min="0" max="100" step="1" required value="100">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="equipment-status">Registry status *</label>
+                <select class="form-select" id="equipment-status" required><option>Healthy</option><option>Needs Attention</option><option>Offline</option></select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="equipment-risk">Registered risk *</label>
+                <select class="form-select" id="equipment-risk" required><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select>
+              </div>
+
+              <div class="col-12"><hr class="my-2"><h6 class="mb-1">Operating pattern</h6><p class="equipment-form-note mb-0">These settings define when the runtime simulator should count operating time.</p></div>
+              <div class="col-md-6">
+                <label class="form-label" for="operating-frequency">Operating frequency *</label>
+                <select class="form-select" id="operating-frequency" required><option value="Daily">Daily</option><option value="Weekly">Weekly</option><option value="Monthly">Monthly</option><option value="Custom">Custom</option></select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="daily-operating-hours">Operating hours per day *</label>
+                <input class="form-control" id="daily-operating-hours" type="number" min="0.5" max="24" step="0.5" value="8" required>
+              </div>
+              <div class="col-12">
+                <label class="form-label d-block">Operating days *</label>
+                <div class="d-flex flex-wrap gap-3" id="operating-days-group">
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" name="operating-day" value="Monday" checked>Mon</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" name="operating-day" value="Tuesday" checked>Tue</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" name="operating-day" value="Wednesday" checked>Wed</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" name="operating-day" value="Thursday" checked>Thu</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" name="operating-day" value="Friday" checked>Fri</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" name="operating-day" value="Saturday">Sat</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" name="operating-day" value="Sunday">Sun</label>
+                </div>
+              </div>
+
+              <div class="col-12"><hr class="my-2"><h6 class="mb-1">Preventive maintenance requirement</h6><p class="equipment-form-note mb-0">An initial maintenance schedule will be created automatically for this equipment.</p></div>
+              <div class="col-md-6">
+                <label class="form-label" for="maintenance-interval-value">Maintenance interval *</label>
+                <input class="form-control" id="maintenance-interval-value" type="number" min="1" max="1000000" step="1" value="500" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="maintenance-interval-unit">Interval unit *</label>
+                <select class="form-select" id="maintenance-interval-unit" required><option value="operating_hours">Operating hours</option><option value="days">Calendar days</option></select>
+              </div>
+              <div class="col-12">
+                <div class="alert alert-info mb-0 py-2"><strong>Automatic maintenance levels:</strong> 80% early warning · 85% urgent warning · 90% maintenance due. These are fixed defaults; service is due before the original interval reaches 100%.</div>
+              </div>
+            </div>
+            <p class="equipment-form-note mt-3 mb-0">Enter verified readings where available. Temperature and vibration here are registry values, not live sensor readings. Runtime simulation will be clearly labelled as simulated.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="equipment-save-button">Register equipment</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  @@include("../../partials/scripts.html")
+  <script src="@@webRoot/assets/js/vendors/sidebarnav.js"></script>
+  <script>
+    const EQUIPMENT_API = window.IndustrialIQConfig.apiUrl("/api/equipment");
+    let equipmentCache = [];
+    let editingEquipmentId = null;
+
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    }
+    function showMessage(message, isError) {
+      const el = document.getElementById("equipment-api-message");
+      el.textContent = message;
+      el.className = "alert " + (isError ? "alert-danger" : "alert-success");
+    }
+    function statusBadge(status) {
+      const s = String(status || "").toLowerCase();
+      const cls = s === "healthy" || s === "normal" ? "success" : s === "offline" ? "secondary" :
+        s === "retired" ? "dark" : s === "critical" || s === "high risk" ? "danger" : "warning";
+      return '<span class="badge text-' + cls + '-emphasis bg-' + cls + '-subtle">' + esc(status || "Unknown") + '</span>';
+    }
+    // Attach the currently signed-in user's JWT to every protected equipment request.
+    // The same helper is used for listing, registration, editing and retirement.
+    async function apiRequest(url, options = {}) {
+      const token =
+        sessionStorage.getItem("industrialiq_access_token") ||
+        localStorage.getItem("industrialiq_access_token");
+
+      const headers = {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      };
+
+      if (token) {
+        headers.Authorization = "Bearer " + token;
+      }
+
+      const response = await fetch(url, {
+        ...options,
+        headers
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const detail = Array.isArray(data.detail)
+          ? data.detail.map(item => item.msg || "Invalid input").join("; ")
+          : data.detail;
+
+        if (response.status === 401) {
+          throw new Error("Authentication required. Your session may have expired; please sign in again.");
+        }
+
+        if (response.status === 403) {
+          throw new Error(detail || "Your account does not have permission to perform this action.");
+        }
+
+        throw new Error(
+          (typeof detail === "string" && detail) ||
+          "Request failed (" + response.status + ")."
+        );
+      }
+
+      return data;
+    }
+    function renderEquipment(assets) {
+      const visible = document.getElementById("show-retired").checked ? assets :
+        assets.filter(a => String(a.status).toLowerCase() !== "retired");
+      const body = document.getElementById("equipment-table-body");
+      body.innerHTML = visible.length ? visible.map(a => {
+        const retired = String(a.status).toLowerCase() === "retired";
+        const detailUrl = "@@webRoot/pages/industrial/equipment-details.html?asset_id=" + encodeURIComponent(a.asset_id);
+        return '<tr><td><div class="fw-semibold">' + esc(a.name) + '</div><div class="small text-secondary">Asset ID · ' + esc(a.asset_id) + '</div></td>' +
+          '<td>' + esc(a.line || "—") + '</td><td>' + (a.temperature_c == null ? "—" : Number(a.temperature_c).toFixed(1) + " °C") + '</td>' +
+          '<td>' + (a.vibration_mm_s == null ? "—" : Number(a.vibration_mm_s).toFixed(1) + " mm/s") + '</td>' +
+          '<td>' + (a.health_pct == null ? "—" : Number(a.health_pct).toFixed(0) + "%") + '</td><td>' + statusBadge(a.status) + '</td><td class="equipment-actions">' +
+          '<a class="btn btn-sm btn-outline-primary" href="' + detailUrl + '">View</a>' +
+          (retired ? "" : '<button class="btn btn-sm btn-outline-secondary" type="button" data-edit="' + esc(a.asset_id) + '">Edit</button>' +
+          '<button class="btn btn-sm btn-outline-danger" type="button" data-retire="' + esc(a.asset_id) + '">Retire</button>') + '</td></tr>';
+      }).join("") : '<tr><td colspan="7" class="text-secondary">No equipment records to display.</td></tr>';
+      body.querySelectorAll("[data-edit]").forEach(btn => btn.addEventListener("click", () => openEdit(btn.dataset.edit)));
+      body.querySelectorAll("[data-retire]").forEach(btn => btn.addEventListener("click", () => retireEquipment(btn.dataset.retire)));
+    }
+    async function loadEquipmentData() {
+      const badge = document.getElementById("equipment-data-badge");
+      try {
+        const includeRetired = document.getElementById("show-retired").checked;
+        const data = await apiRequest(EQUIPMENT_API + (includeRetired ? "?include_retired=true" : ""));
+        equipmentCache = data.equipment || [];
+        const active = equipmentCache.filter(a => String(a.status).toLowerCase() !== "retired");
+        const healthy = active.filter(a => ["healthy","normal"].includes(String(a.status).toLowerCase())).length;
+        const offline = active.filter(a => String(a.status).toLowerCase() === "offline").length;
+        document.getElementById("equipment-total").textContent = active.length;
+        document.getElementById("equipment-healthy").textContent = healthy + " / " + active.length;
+        document.getElementById("equipment-attention").textContent = active.filter(a => !["healthy","normal","offline"].includes(String(a.status).toLowerCase())).length;
+        document.getElementById("equipment-offline").textContent = offline;
+        document.getElementById("equipment-healthy-note").textContent = (active.length ? Math.round(healthy / active.length * 100) : 0) + "% currently marked healthy";
+        renderEquipment(equipmentCache);
+        badge.textContent = "SQLite registry connected";
+        badge.className = "badge text-success-emphasis bg-success-subtle";
+        document.getElementById("equipment-data-note").textContent = "Registry readings are stored in SQLite. Temperature and vibration values are not live telemetry unless connected to actual sensors.";
+      } catch (error) {
+        badge.textContent = "API unavailable";
+        badge.className = "badge text-danger-emphasis bg-danger-subtle";
+        document.getElementById("equipment-table-body").innerHTML = '<tr><td colspan="7" class="text-danger">Unable to load equipment records.</td></tr>';
+        showMessage(error.message, true);
+      }
+    }
+    function resetForm() {
+      editingEquipmentId = null;
+      document.getElementById("equipment-form").reset();
+      document.getElementById("equipment-id").disabled = false;
+      document.getElementById("equipmentModalTitle").textContent = "Register equipment";
+      document.getElementById("equipment-save-button").textContent = "Register equipment";
+      ["operating-frequency", "daily-operating-hours", "maintenance-interval-value", "maintenance-interval-unit"].forEach(id => document.getElementById(id).disabled = false);
+      document.querySelectorAll('input[name="operating-day"]').forEach(input => input.disabled = false);
+      document.getElementById("equipment-form-error").classList.add("d-none");
+    }
+    function openEdit(id) {
+      const a = equipmentCache.find(item => item.asset_id === id);
+      if (!a) return;
+      editingEquipmentId = id;
+      document.getElementById("equipment-form").reset();
+      document.getElementById("equipment-id").value = a.asset_id;
+      document.getElementById("equipment-id").disabled = true;
+      document.getElementById("equipment-name").value = a.name || "";
+      document.getElementById("equipment-location").value = a.line || "";
+      document.getElementById("equipment-temperature").value = a.temperature_c ?? 0;
+      document.getElementById("equipment-vibration").value = a.vibration_mm_s ?? 0;
+      document.getElementById("equipment-health").value = a.health_pct ?? 100;
+      document.getElementById("equipment-status").value = a.status || "Healthy";
+      document.getElementById("equipment-risk").value = a.risk_level || "Low";
+      document.getElementById("equipmentModalTitle").textContent = "Edit equipment";
+      document.getElementById("equipment-save-button").textContent = "Save changes";
+      ["operating-frequency", "daily-operating-hours", "maintenance-interval-value", "maintenance-interval-unit"].forEach(id => document.getElementById(id).disabled = true);
+      document.querySelectorAll('input[name="operating-day"]').forEach(input => input.disabled = true);
+      document.getElementById("equipment-form-error").classList.add("d-none");
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("equipmentModal")).show();
+    }
+    async function retireEquipment(id) {
+      const a = equipmentCache.find(item => item.asset_id === id);
+      if (!a || !confirm("Retire " + a.name + " (" + id + ")? Its maintenance and prediction history will be preserved.")) return;
+      try {
+        const result = await apiRequest(EQUIPMENT_API + "/" + encodeURIComponent(id), {method:"DELETE"});
+        showMessage(result.message || "Equipment retired.", false);
+        await loadEquipmentData();
+      } catch (error) { showMessage(error.message, true); }
+    }
+    document.getElementById("equipment-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const errorBox = document.getElementById("equipment-form-error");
+      const payload = {
+        equipment_id: document.getElementById("equipment-id").value.trim(),
+        name: document.getElementById("equipment-name").value.trim(),
+        location: document.getElementById("equipment-location").value.trim(),
+        temperature: Number(document.getElementById("equipment-temperature").value),
+        vibration: Number(document.getElementById("equipment-vibration").value),
+        health_score: Number(document.getElementById("equipment-health").value),
+        status: document.getElementById("equipment-status").value,
+        risk_level: document.getElementById("equipment-risk").value,
+        operating_frequency: document.getElementById("operating-frequency").value,
+        daily_operating_hours: Number(document.getElementById("daily-operating-hours").value),
+        operating_days: Array.from(document.querySelectorAll('input[name="operating-day"]:checked')).map(input => input.value),
+        maintenance_interval_value: Number(document.getElementById("maintenance-interval-value").value),
+        maintenance_interval_unit: document.getElementById("maintenance-interval-unit").value
+      };
+      const button = document.getElementById("equipment-save-button");
+      button.disabled = true;
+      try {
+        const url = editingEquipmentId ? EQUIPMENT_API + "/" + encodeURIComponent(editingEquipmentId) : EQUIPMENT_API;
+        const method = editingEquipmentId ? "PATCH" : "POST";
+        const body = editingEquipmentId ? {
+          name:payload.name, location:payload.location, temperature:payload.temperature,
+          vibration:payload.vibration, health_score:payload.health_score,
+          status:payload.status, risk_level:payload.risk_level
+        } : payload;
+        const result = await apiRequest(url, {method, body:JSON.stringify(body)});
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("equipmentModal")).hide();
+        showMessage(result.message || "Equipment saved.", false);
+        await loadEquipmentData();
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove("d-none");
+      } finally { button.disabled = false; }
+    });
+    document.getElementById("equipmentModal").addEventListener("hidden.bs.modal", resetForm);
+    document.getElementById("show-retired").addEventListener("change", loadEquipmentData);
+    document.addEventListener("DOMContentLoaded", loadEquipmentData);
+  </script>
+</body>
+</html>

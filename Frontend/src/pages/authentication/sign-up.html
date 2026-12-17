@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  @@include("../../partials/head/head-meta.html")
+  <title>Create Account | IndustrialIQ</title>
+  @@include("../../partials/head/head-links.html")
+</head>
+<body>
+<main class="d-flex flex-column justify-content-center min-vh-100 py-5">
+<section>
+  <div class="container">
+    <div class="row mb-5">
+      <div class="col-xl-4 offset-xl-4 col-md-12 col-12">
+        <div class="text-center">
+          <a href="../../index.html"
+             class="fs-2 fw-bold d-flex align-items-center gap-2 justify-content-center mb-4">
+            <img src="@@webRoot/assets/images/brand/logo/logo-icon.svg" alt="">
+            <span>IndustrialIQ</span>
+          </a>
+          <h1 class="mb-1">Create Account</h1>
+          <p class="mb-0">Register to access IndustrialIQ.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row justify-content-center">
+      <div class="col-xl-5 col-lg-6 col-md-8 col-12">
+        <div class="card shadow-sm mb-4">
+          <div class="card-body p-6">
+            <div id="authMessage" class="alert d-none"
+                 role="alert" aria-live="polite"></div>
+
+            <form id="industrialiqSignUpForm" class="needs-validation" novalidate>
+
+              <div class="mb-3">
+                <label for="signupFullnameInput" class="form-label">Full Name</label>
+                <input type="text" class="form-control"
+                       id="signupFullnameInput" maxlength="100"
+                       autocomplete="name" required>
+                <div class="invalid-feedback">Enter your full name.</div>
+              </div>
+
+              <div class="mb-3">
+                <label for="signupEmailInput" class="form-label">
+                  Email <span class="text-danger">*</span>
+                </label>
+                <input type="email" class="form-control"
+                       id="signupEmailInput" autocomplete="email" required>
+                <div class="invalid-feedback">Enter a valid email address.</div>
+              </div>
+
+              <div class="mb-3">
+                <label for="signupRoleInput" class="form-label">Designation</label>
+                <select class="form-select" id="signupRoleInput" required>
+                  <option value="" selected disabled>Select your designation</option>
+                  <option value="Operator">Operator</option>
+                  <option value="Maintenance Engineer">Maintenance Engineer</option>
+                  <option value="Supervisor">Supervisor</option>
+                </select>
+                <div class="invalid-feedback">Select your designation.</div>
+                <div class="form-text">
+                  Administrator access is assigned separately by an authorized administrator.
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label for="signupPasswordInput" class="form-label">Password</label>
+                <div class="password-field position-relative">
+                  <input type="password" class="form-control"
+                         id="signupPasswordInput" minlength="10"
+                         maxlength="128" autocomplete="new-password" required>
+                  <span>
+                    <i class="ti ti-eye-off passwordToggler"
+                       role="button" tabindex="0"
+                       aria-label="Toggle password visibility"></i>
+                  </span>
+                  <div class="invalid-feedback">Use at least 10 characters.</div>
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label for="signupConfirmPasswordInput" class="form-label">
+                  Confirm Password
+                </label>
+                <div class="password-field position-relative">
+                  <input type="password" class="form-control"
+                         id="signupConfirmPasswordInput" minlength="10"
+                         maxlength="128" autocomplete="new-password" required>
+                  <span>
+                    <i class="ti ti-eye-off passwordToggler"
+                       role="button" tabindex="0"
+                       aria-label="Toggle password visibility"></i>
+                  </span>
+                  <div class="invalid-feedback">Confirm your password.</div>
+                </div>
+              </div>
+
+              <div class="d-grid">
+                <button class="btn btn-primary" type="submit">Create Account</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <p class="text-center">
+          Already have an account?
+          <a href="sign-in.html" class="text-primary">Sign in</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+@@include("../../partials/scripts.html")
+<script src="@@webRoot/assets/js/auth.js"></script>
+</body>
+</html>

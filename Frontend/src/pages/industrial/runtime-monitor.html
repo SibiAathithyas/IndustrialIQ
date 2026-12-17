@@ -1,0 +1,837 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  @@include("../../partials/head/head-meta.html")
+  <title>IndustrialIQ | Runtime Monitor</title>
+  @@include("../../partials/head/head-links.html")
+
+  <style>
+    .runtime-clock {
+      font-size: clamp(1.8rem, 3vw, 2.6rem);
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .runtime-clock-card {
+      min-height: 175px;
+    }
+
+    .runtime-icon {
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: var(--bs-tertiary-bg);
+    }
+
+    .runtime-metric {
+      font-size: 1.65rem;
+      font-weight: 700;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .runtime-equipment-card {
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    .runtime-equipment-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .runtime-day {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+      padding: .55rem .2rem;
+      border-radius: .5rem;
+      font-size: .8rem;
+      font-weight: 600;
+      background: var(--bs-tertiary-bg);
+      color: var(--bs-secondary-color);
+    }
+
+    .runtime-day.active {
+      background: var(--bs-success-bg-subtle);
+      color: var(--bs-success-text-emphasis);
+    }
+
+    .runtime-day.today {
+      outline: 1px solid var(--bs-primary);
+    }
+
+    .runtime-progress {
+      height: 9px;
+      border-radius: 20px;
+      background: var(--bs-tertiary-bg);
+      overflow: hidden;
+    }
+
+    .runtime-progress span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      transition: width .3s ease;
+    }
+
+    .runtime-status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: currentColor;
+    }
+
+    .runtime-muted {
+      color: var(--bs-secondary-color);
+      font-size: .82rem;
+    }
+
+    .runtime-divider {
+      border-top: 1px solid var(--bs-border-color);
+      margin: 1rem 0;
+    }
+
+    @media (max-width: 575px) {
+      .runtime-day {
+        font-size: .68rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div>
+    @@include("../../partials/sidebar-collapse.html")
+
+    <div id="content" class="position-relative h-100">
+      @@include("../../partials/topbar-second.html")
+
+      <div class="custom-container industrial-dashboard">
+
+        <!-- Page Header -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge text-primary-emphasis bg-primary-subtle">
+                EQUIPMENT OPERATIONS
+              </span>
+              <span class="text-secondary small" id="runtime-connection">
+                Connecting...
+              </span>
+            </div>
+
+            <h1 class="mb-1 fs-2">Runtime Monitor</h1>
+
+            <p class="text-secondary mb-0">
+              Monitor equipment operating schedules, simulated runtime
+              and maintenance-hour consumption.
+            </p>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary" id="runtime-refresh" type="button">
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- Information Notice -->
+        <div class="alert alert-info d-flex align-items-start gap-2 mb-4">
+          <span class="fw-bold">i</span>
+          <div>
+            <strong>Simulation mode:</strong>
+            1 real minute = 1 simulated operating hour.
+            Runtime values are simulated and do not represent physical sensor telemetry.
+          </div>
+        </div>
+
+        <!-- Clock Section -->
+        <div class="row g-4 mb-4">
+
+          <!-- System Clock -->
+          <div class="col-12 col-xl-6">
+            <div class="card card-lg runtime-clock-card h-100">
+              <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="runtime-icon text-primary">
+                      <svg xmlns="http://www.w3.org/2000/svg"
+                           width="23" height="23" viewBox="0 0 24 24"
+                           fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round"
+                           stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M12 7v5l4 2"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="fw-semibold">System Clock</div>
+                      <div class="runtime-muted">Actual device time · IST</div>
+                    </div>
+                  </div>
+
+                  <span class="badge text-success-emphasis bg-success-subtle">
+                    Live
+                  </span>
+                </div>
+
+                <div class="runtime-clock" id="system-clock">--:--:--</div>
+                <div class="text-secondary mt-1" id="system-date">
+                  Loading date...
+                </div>
+
+                <div class="runtime-divider"></div>
+
+                <div class="runtime-muted">
+                  Based on the browser device's clock, displayed in
+                  Asia/Kolkata time.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Simulation Clock -->
+          <div class="col-12 col-xl-6">
+            <div class="card card-lg runtime-clock-card h-100">
+              <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="runtime-icon text-warning">
+                      <svg xmlns="http://www.w3.org/2000/svg"
+                           width="23" height="23" viewBox="0 0 24 24"
+                           fill="none" stroke="currentColor"
+                           stroke-width="1.6" stroke-linecap="round"
+                           stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M12 7v5l4 2"/>
+                        <path d="M12 3v1M21 12h-1"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="fw-semibold">Simulation Clock</div>
+                      <div class="runtime-muted">Accelerated machine time</div>
+                    </div>
+                  </div>
+
+                  <span class="badge text-warning-emphasis bg-warning-subtle">
+                    Simulated
+                  </span>
+                </div>
+
+                <div class="runtime-clock" id="simulation-clock">--:--:--</div>
+                <div class="text-secondary mt-1" id="simulation-date">
+                  Waiting for simulator...
+                </div>
+
+                <div class="runtime-divider"></div>
+
+                <div class="runtime-muted">
+                  Advances according to the runtime simulator's elapsed-time
+                  calculation and operating schedule.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-4 mb-4">
+
+          <div class="col">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="text-secondary mb-2">Total Equipment</div>
+                <div class="runtime-metric" id="summary-total">—</div>
+                <div class="runtime-muted mt-2">Eligible equipment assets</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="text-secondary mb-2">Currently Running</div>
+                <div class="runtime-metric text-success" id="summary-running">—</div>
+                <div class="runtime-muted mt-2">Inside operating window</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="text-secondary mb-2">Scheduled Downtime</div>
+                <div class="runtime-metric text-warning" id="summary-downtime">—</div>
+                <div class="runtime-muted mt-2">Outside operating window</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="text-secondary mb-2">Not Configured</div>
+                <div class="runtime-metric" id="summary-unconfigured">—</div>
+                <div class="runtime-muted mt-2">Runtime configuration required</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Equipment Runtime -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div>
+            <h2 class="h4 mb-1">Equipment Runtime Overview</h2>
+            <p class="text-secondary small mb-0">
+              Live status and accumulated runtime for each machine.
+            </p>
+          </div>
+
+          <span class="text-secondary small" id="runtime-last-updated">
+            Last updated: —
+          </span>
+        </div>
+
+        <div id="runtime-equipment-container" class="row g-4 mb-4">
+          <div class="col-12">
+            <div class="card card-lg">
+              <div class="card-body text-center py-5">
+                <div class="spinner-border text-primary mb-3" role="status"></div>
+                <div class="text-secondary">Loading equipment runtime...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Note -->
+        <div class="card card-lg mb-4">
+          <div class="card-body">
+            <h2 class="h5 mb-2">Understanding Runtime Monitoring</h2>
+
+            <div class="row g-4">
+              <div class="col-12 col-md-4">
+                <div class="fw-semibold mb-1">System Clock</div>
+                <div class="runtime-muted">
+                  Represents actual device time in Indian Standard Time.
+                </div>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <div class="fw-semibold mb-1">Simulation Clock</div>
+                <div class="runtime-muted">
+                  Represents the accelerated elapsed time used by the
+                  equipment runtime simulator.
+                </div>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <div class="fw-semibold mb-1">Operating Hours</div>
+                <div class="runtime-muted">
+                  Only time inside the configured operating days and
+                  daily operating window contributes to accumulated
+                  operating hours.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  @@include("../../partials/scripts.html")
+  <script src="@@webRoot/assets/js/vendors/sidebarnav.js"></script>
+
+  <script>
+    const RUNTIME_API = window.IndustrialIQConfig.apiBase + "/api";
+    const RUNTIME_TIME_ZONE = "Asia/Kolkata";
+    const RUNTIME_POLL_INTERVAL = 3000;
+
+    let runtimePollTimer = null;
+    let runtimeEquipment = [];
+    let runtimeEquipmentNames = {};
+
+    function runtimeEscape(value) {
+      return String(value ?? "").replace(/[&<>"']/g, function (c) {
+        return {
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        }[c];
+      });
+    }
+
+    function runtimeNumber(value, decimals) {
+      if (value == null || !Number.isFinite(Number(value))) {
+        return "—";
+      }
+
+      return Number(value).toLocaleString("en-IN", {
+        minimumFractionDigits: decimals ?? 0,
+        maximumFractionDigits: decimals ?? 2
+      });
+    }
+
+    function updateSystemClock() {
+      const now = new Date();
+
+      document.getElementById("system-clock").textContent =
+        new Intl.DateTimeFormat("en-IN", {
+          timeZone: RUNTIME_TIME_ZONE,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false
+        }).format(now);
+
+      document.getElementById("system-date").textContent =
+        new Intl.DateTimeFormat("en-IN", {
+          timeZone: RUNTIME_TIME_ZONE,
+          weekday: "long",
+          day: "2-digit",
+          month: "long",
+          year: "numeric"
+        }).format(now);
+    }
+
+    function runtimeFormatSimulatedTime(hours) {
+      if (hours == null || !Number.isFinite(Number(hours))) {
+        return "--:--:--";
+      }
+
+      const totalSeconds = Math.floor(
+        Math.max(0, Number(hours)) * 3600
+      );
+
+      const hoursPart = Math.floor(totalSeconds / 3600);
+      const minutesPart = Math.floor((totalSeconds % 3600) / 60);
+      const secondsPart = totalSeconds % 60;
+
+      return [
+        String(hoursPart).padStart(2, "0"),
+        String(minutesPart).padStart(2, "0"),
+        String(secondsPart).padStart(2, "0")
+      ].join(":");
+    }
+
+    function runtimeStatusClass(status) {
+      if (status === "Running") {
+        return "text-success-emphasis bg-success-subtle";
+      }
+
+      if (status === "Scheduled Downtime") {
+        return "text-warning-emphasis bg-warning-subtle";
+      }
+
+      if (status === "Stopped") {
+        return "text-secondary-emphasis bg-secondary-subtle";
+      }
+
+      return "text-secondary-emphasis bg-secondary-subtle";
+    }
+
+    function runtimeStatusColor(status) {
+      if (status === "Running") return "text-success";
+      if (status === "Scheduled Downtime") return "text-warning";
+      return "text-secondary";
+    }
+
+    function runtimeFormatDays(days) {
+      if (!Array.isArray(days) || days.length === 0) {
+        return "No operating days configured";
+      }
+
+      return days.join(", ");
+    }
+
+    function runtimeNextOperatingDay(item) {
+      const days = Array.isArray(item.operating_days)
+        ? item.operating_days
+        : [];
+
+      const weekdays = [
+        "Monday", "Tuesday", "Wednesday",
+        "Thursday", "Friday", "Saturday", "Sunday"
+      ];
+
+      const today = item.simulated_weekday;
+      const todayIndex = weekdays.indexOf(today);
+
+      if (todayIndex < 0 || days.length === 0) {
+        return "Not available";
+      }
+
+      const dailyLimit = Number(item.daily_operating_hours) || 0;
+      const currentHour = Number(item.simulated_hour_of_day) || 0;
+
+      if (days.includes(today) && currentHour < dailyLimit) {
+        return "Operating window active";
+      }
+
+      for (let offset = 1; offset <= 7; offset++) {
+        const nextDay = weekdays[(todayIndex + offset) % 7];
+
+        if (days.includes(nextDay)) {
+          return nextDay;
+        }
+      }
+
+      return "No upcoming operating day";
+    }
+
+    function runtimeRenderSchedule(item) {
+      const weekdays = [
+        "Monday", "Tuesday", "Wednesday",
+        "Thursday", "Friday", "Saturday", "Sunday"
+      ];
+
+      const days = Array.isArray(item.operating_days)
+        ? item.operating_days
+        : [];
+
+      return weekdays.map(function (day) {
+        const active = days.includes(day);
+        const today = item.simulated_weekday === day;
+
+        return `
+          <div class="runtime-day
+            ${active ? "active" : ""}
+            ${today ? "today" : ""}">
+            ${day.substring(0, 3)}
+            <div class="small fw-normal mt-1">
+              ${active ? "ON" : "OFF"}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function runtimeRenderEquipment(item) {
+      const equipmentId = item.equipment_id;
+      const name = runtimeEquipmentNames[equipmentId] || equipmentId;
+
+      const status = item.status || "Unknown";
+      const running = Boolean(item.currently_operating);
+
+      const lifetime = item.lifetime_simulated_operating_hours;
+      const cycleUsage = item.maintenance_cycle_usage_hours;
+      const interval = item.maintenance_interval_hours;
+
+      const progress = interval > 0 && cycleUsage != null
+        ? Math.min(100, Math.max(0, (cycleUsage / interval) * 100))
+        : 0;
+
+      const progressColor = progress >= 100
+        ? "bg-danger"
+        : progress >= 95
+          ? "bg-warning"
+          : progress >= 80
+            ? "bg-info"
+            : "bg-success";
+
+      const currentHour = runtimeFormatSimulatedTime(
+        item.simulated_hour_of_day
+      );
+
+      const nextOperating = runtimeNextOperatingDay(item);
+
+      const scheduleUnit = item.maintenance_meter_unit === "operating_hours"
+        ? "hours"
+        : (item.maintenance_meter_unit || "units");
+
+      const scheduleUsage = item.maintenance_cycle_usage == null
+        ? "—"
+        : runtimeNumber(item.maintenance_cycle_usage, 3) + " " + scheduleUnit;
+
+      const scheduleInterval = item.maintenance_interval == null
+        ? "—"
+        : runtimeNumber(item.maintenance_interval, 2) + " " + scheduleUnit;
+
+      const runtimeConfigured = Boolean(item.runtime_configured);
+
+      return `
+        <div class="col-12 col-xl-6">
+          <div class="card card-lg h-100 runtime-equipment-card">
+            <div class="card-body">
+
+              <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                <div>
+                  <div class="text-secondary small">${runtimeEscape(equipmentId)}</div>
+                  <h3 class="h5 mb-1">${runtimeEscape(name)}</h3>
+                  <div class="runtime-muted">Equipment runtime status</div>
+                </div>
+
+                <span class="badge ${runtimeStatusClass(status)}">
+                  <span class="runtime-status-dot"></span>
+                  ${runtimeEscape(status)}
+                </span>
+              </div>
+
+              ${!runtimeConfigured ? `
+                <div class="alert alert-warning mb-3">
+                  Runtime configuration is not available for this equipment.
+                </div>
+              ` : ""}
+
+              <div class="row g-3 mb-3">
+
+                <div class="col-6">
+                  <div class="p-3 rounded bg-body-tertiary h-100">
+                    <div class="runtime-muted mb-1">Lifetime operating hours</div>
+                    <div class="runtime-metric">
+                      ${runtimeNumber(lifetime, 3)}
+                      <span class="fs-6 fw-normal">h</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-6">
+                  <div class="p-3 rounded bg-body-tertiary h-100">
+                    <div class="runtime-muted mb-1">Simulated time today</div>
+                    <div class="runtime-metric">
+                      ${runtimeEscape(currentHour)}
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-semibold small">Maintenance cycle consumption</span>
+                <span class="small fw-semibold">
+                  ${runtimeNumber(progress, 1)}%
+                </span>
+              </div>
+
+              <div class="runtime-progress mb-2">
+                <span class="${progressColor}"
+                  style="width:${progress}%"></span>
+              </div>
+
+              <div class="d-flex justify-content-between gap-2 runtime-muted">
+                <span>Used: ${runtimeEscape(scheduleUsage)}</span>
+                <span>Interval: ${runtimeEscape(scheduleInterval)}</span>
+              </div>
+
+              <div class="runtime-divider"></div>
+
+              <div class="fw-semibold small mb-2">Operating Schedule</div>
+
+              <div class="d-flex gap-1 mb-3">
+                ${runtimeRenderSchedule(item)}
+              </div>
+
+              <div class="row g-3">
+
+                <div class="col-6">
+                  <div class="runtime-muted">Daily operating hours</div>
+                  <div class="fw-semibold">
+                    ${runtimeNumber(item.daily_operating_hours, 2)} hours
+                  </div>
+                </div>
+
+                <div class="col-6">
+                  <div class="runtime-muted">Operating frequency</div>
+                  <div class="fw-semibold">
+                    ${runtimeEscape(item.operating_frequency || "—")}
+                  </div>
+                </div>
+
+                <div class="col-6">
+                  <div class="runtime-muted">Simulated weekday</div>
+                  <div class="fw-semibold">
+                    ${runtimeEscape(item.simulated_weekday || "—")}
+                  </div>
+                </div>
+
+                <div class="col-6">
+                  <div class="runtime-muted">Next operating window</div>
+                  <div class="fw-semibold">
+                    ${runtimeEscape(nextOperating)}
+                  </div>
+                </div>
+
+              </div>
+
+              <div class="runtime-divider"></div>
+
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <span class="runtime-muted">Simulator process</span>
+                <span class="fw-semibold ${item.simulator_status === "Running" ? "text-success" : "text-secondary"}">
+                  ${runtimeEscape(item.simulator_status || "Unknown")}
+                </span>
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center gap-2 mt-2">
+                <span class="runtime-muted">Machine operation</span>
+                <span class="fw-semibold ${runtimeStatusColor(status)}">
+                  ${running ? "Operating" : "Not operating"}
+                </span>
+              </div>
+
+              <div class="runtime-muted mt-3">
+                Last simulator tick:
+                ${item.last_tick_at
+                  ? runtimeEscape(new Date(item.last_tick_at).toLocaleString("en-IN", {
+                      timeZone: RUNTIME_TIME_ZONE
+                    }))
+                  : "Not recorded"}
+              </div>
+
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function runtimeFetchJson(url) {
+      const response = await fetch(url, { cache: "no-store" });
+
+      let data = {};
+
+      try {
+        data = await response.json();
+      } catch (error) {
+        throw new Error("The backend returned an invalid response.");
+      }
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Runtime API request failed.");
+      }
+
+      return data;
+    }
+
+    async function loadRuntimeMonitor() {
+      const connection = document.getElementById("runtime-connection");
+      const container = document.getElementById("runtime-equipment-container");
+
+      try {
+        const results = await Promise.all([
+          runtimeFetchJson(RUNTIME_API + "/runtime/overview"),
+          runtimeFetchJson(RUNTIME_API + "/equipment")
+        ]);
+
+        const overview = results[0];
+        const registry = results[1];
+
+        const assets = Array.isArray(registry.equipment)
+          ? registry.equipment
+          : [];
+
+        runtimeEquipmentNames = {};
+
+        assets.forEach(function (asset) {
+          runtimeEquipmentNames[asset.asset_id] =
+            asset.name || asset.asset_id;
+        });
+
+        runtimeEquipment = Array.isArray(overview.equipment)
+          ? overview.equipment
+          : [];
+
+        const summary = overview.summary || {};
+
+        document.getElementById("summary-total").textContent =
+          summary.total ?? runtimeEquipment.length;
+
+        document.getElementById("summary-running").textContent =
+          summary.running ?? 0;
+
+        document.getElementById("summary-downtime").textContent =
+          summary.scheduled_downtime ?? 0;
+
+        document.getElementById("summary-unconfigured").textContent =
+          summary.not_configured ?? 0;
+
+        document.getElementById("simulation-clock").textContent =
+          "Multiple machines";
+
+        document.getElementById("simulation-date").textContent =
+          "Individual simulated clocks are displayed for each machine below.";
+
+        if (runtimeEquipment.length === 0) {
+          container.innerHTML = `
+            <div class="col-12">
+              <div class="card card-lg">
+                <div class="card-body text-center py-5">
+                  <h3 class="h5">No equipment available</h3>
+                  <p class="text-secondary mb-0">
+                    No eligible equipment records were returned by the runtime API.
+                  </p>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          container.innerHTML = runtimeEquipment
+            .map(runtimeRenderEquipment)
+            .join("");
+        }
+
+        connection.textContent = "Backend connected";
+        connection.className = "text-success small";
+
+        document.getElementById("runtime-last-updated").textContent =
+          "Last updated: " +
+          new Date().toLocaleTimeString("en-IN", {
+            timeZone: RUNTIME_TIME_ZONE
+          });
+
+      } catch (error) {
+        connection.textContent = "Backend unavailable";
+        connection.className = "text-danger small";
+
+        container.innerHTML = `
+          <div class="col-12">
+            <div class="alert alert-danger">
+              <strong>Unable to load runtime information.</strong>
+              <div class="small mt-1">${runtimeEscape(error.message)}</div>
+              <div class="small mt-2">
+                Check that the FastAPI backend is running and reachable at
+                ${runtimeEscape(RUNTIME_API)}.
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      updateSystemClock();
+
+      setInterval(updateSystemClock, 1000);
+
+      document.getElementById("runtime-refresh").addEventListener(
+        "click",
+        loadRuntimeMonitor
+      );
+
+      loadRuntimeMonitor();
+
+      runtimePollTimer = setInterval(
+        loadRuntimeMonitor,
+        RUNTIME_POLL_INTERVAL
+      );
+    });
+
+    window.addEventListener("beforeunload", function () {
+      if (runtimePollTimer) {
+        clearInterval(runtimePollTimer);
+      }
+    });
+  </script>
+</body>
+</html>

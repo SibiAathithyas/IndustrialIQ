@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  @@include("../../partials/head/head-meta.html")
+  <title>IndustrialIQ | RUL Prediction</title>
+  @@include("../../partials/head/head-links.html")
+</head>
+<body>
+  <div>
+    @@include("../../partials/sidebar-collapse.html")
+    <div id="content" class="position-relative h-100">
+      @@include("../../partials/topbar-second.html")
+      <div class="custom-container industrial-dashboard">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-6">
+ <div><div class="d-flex align-items-center gap-2 mb-2"><span class="badge text-success-emphasis bg-success-subtle">RUL PREDICTION</span><span class="text-secondary small">NASA FD001 • API prediction</span></div><h1 class="mb-1 fs-2">Remaining Useful Life (RUL)</h1><p class="text-secondary mb-0">Estimate how many operating cycles remain before maintenance may be required.</p></div>
+ <a href="@@webRoot/pages/industrial/alerts-anomalies.html" class="btn btn-primary">View alerts <span class="ms-1">→</span></a>
+</div>
+
+<!-- Live NASA RUL prediction form -->
+<div class="card card-lg mb-6" id="rul-api-prediction">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+      <div>
+        <h2 class="h4 mb-1">Run RUL prediction</h2>
+        <p class="text-secondary small mb-0">Submit 1–5 consecutive cycles from the same engine, oldest first. Each cycle requires the 15 selected sensors and 2 operational settings.</p>
+      </div>
+      <span class="badge text-primary-emphasis bg-primary-subtle">Random Forest • 47 features</span>
+    </div>
+
+    <div class="mb-3">
+      <label for="rul-equipment-id" class="form-label">Registered equipment (optional)</label>
+      <select id="rul-equipment-id" class="form-select">
+        <option value="">Unlinked prediction</option>
+      </select>
+      <div class="form-text">Only active equipment is available for association. Historical RUL records for retired equipment remain stored but are not shown in the active list.</div>
+    </div>
+
+    <label for="rul-cycles-json" class="form-label">Engine cycle data (JSON)</label>
+    <textarea id="rul-cycles-json" class="form-control font-monospace mb-3" rows="18" spellcheck="false">{
+  "cycles": [
+    {
+      "Sensor_2": 642.5,
+      "Sensor_3": 1589.7,
+      "Sensor_4": 1408.2,
+      "Sensor_6": 14.62,
+      "Sensor_7": 554.3,
+      "Sensor_8": 2388.1,
+      "Sensor_9": 9046.2,
+      "Sensor_11": 47.3,
+      "Sensor_12": 521.4,
+      "Sensor_13": 2388.0,
+      "Sensor_14": 8138.5,
+      "Sensor_15": 8.42,
+      "Sensor_17": 392.0,
+      "Sensor_20": 39.2,
+      "Sensor_21": 23.4,
+      "Operational_Setting_1": 0.0023,
+      "Operational_Setting_2": 0.0001
+    },
+    {
+      "Sensor_2": 642.7,
+      "Sensor_3": 1590.1,
+      "Sensor_4": 1409.0,
+      "Sensor_6": 14.62,
+      "Sensor_7": 554.1,
+      "Sensor_8": 2388.2,
+      "Sensor_9": 9047.0,
+      "Sensor_11": 47.4,
+      "Sensor_12": 521.0,
+      "Sensor_13": 2388.1,
+      "Sensor_14": 8139.0,
+      "Sensor_15": 8.43,
+      "Sensor_17": 392.1,
+      "Sensor_20": 39.3,
+      "Sensor_21": 23.5,
+      "Operational_Setting_1": 0.0023,
+      "Operational_Setting_2": 0.0001
+    }
+  ]
+}</textarea>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <button type="button" id="rul-predict-button" class="btn btn-primary" onclick="runRulPrediction()">Run RUL prediction</button>
+      <button type="button" class="btn btn-outline-secondary" onclick="loadRulSample()">Load sample data</button>
+      <span class="small text-secondary">Sample values are synthetic and for API integration testing only.</span>
+    </div>
+
+    <div id="rul-api-message" class="alert d-none mb-3" role="status" aria-live="polite"></div>
+
+    <div id="rul-api-result" class="border rounded p-3 d-none">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+          <div class="text-secondary small mb-1">Predicted remaining useful life</div>
+          <div class="d-flex align-items-baseline gap-2">
+            <span id="rul-api-cycles" class="display-5 fw-bold">—</span>
+            <span class="text-secondary">cycles</span>
+          </div>
+        </div>
+        <div class="text-end">
+          <div class="text-secondary small">Model</div>
+          <div id="rul-api-model" class="fw-semibold">—</div>
+        </div>
+      </div>
+      <div class="progress mt-3" role="progressbar" aria-label="RUL remaining scale" aria-valuemin="0" aria-valuemax="125" id="rul-api-progress" style="height: 10px;">
+        <div id="rul-api-progress-bar" class="progress-bar bg-success" style="width: 0%"></div>
+      </div>
+      <div class="d-flex justify-content-between small text-secondary mt-2">
+        <span>0 cycles</span>
+        <span id="rul-api-scale-label">RUL capped at 125 during model training</span>
+        <span>125 cycles</span>
+      </div>
+      <div class="small text-secondary mt-3" id="rul-api-meta"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card card-lg mb-6"><div class="card-body"><h2 class="h4 mb-1">RUL prediction history by active equipment</h2><p class="text-secondary small">Shows the latest linked RUL prediction for each currently active registered asset. Retired equipment is excluded; historical records remain stored in SQLite.</p><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Equipment</th><th>Latest RUL</th><th>Prediction date</th><th>Status</th></tr></thead><tbody id="rul-active-equipment-body"><tr><td colspan="4" class="text-secondary">Loading active equipment…</td></tr></tbody></table></div></div></div>
+
+<div class="card card-lg mb-6"><div class="card-body"><h2 class="h4">RUL interpretation</h2><p class="text-secondary mb-0">RUL is an estimate in operating cycles, not calendar days. The NASA model uses 15 selected sensor readings, their rolling means and standard deviations, and 2 operational settings. This page calculates those rolling features in the API from the submitted cycle history.</p></div></div>
+      </div>
+    </div>
+  </div>
+  @@include("../../partials/scripts.html")
+  <script src="@@webRoot/assets/js/vendors/sidebarnav.js"></script>
+  <script>
+    const INDUSTRIALIQ_RUL_API = window.IndustrialIQConfig.apiUrl("/api/predict/rul");
+
+    function loadRulSample() {
+      const textarea = document.getElementById("rul-cycles-json");
+      if (textarea) textarea.value = JSON.stringify({"cycles": [{"Sensor_2": 642.5, "Sensor_3": 1589.7, "Sensor_4": 1408.2, "Sensor_6": 14.62, "Sensor_7": 554.3, "Sensor_8": 2388.1, "Sensor_9": 9046.2, "Sensor_11": 47.3, "Sensor_12": 521.4, "Sensor_13": 2388.0, "Sensor_14": 8138.5, "Sensor_15": 8.42, "Sensor_17": 392.0, "Sensor_20": 39.2, "Sensor_21": 23.4, "Operational_Setting_1": 0.0023, "Operational_Setting_2": 0.0001}, {"Sensor_2": 642.7, "Sensor_3": 1590.1, "Sensor_4": 1409.0, "Sensor_6": 14.62, "Sensor_7": 554.1, "Sensor_8": 2388.2, "Sensor_9": 9047.0, "Sensor_11": 47.4, "Sensor_12": 521.0, "Sensor_13": 2388.1, "Sensor_14": 8139.0, "Sensor_15": 8.43, "Sensor_17": 392.1, "Sensor_20": 39.3, "Sensor_21": 23.5, "Operational_Setting_1": 0.0023, "Operational_Setting_2": 0.0001}]}, null, 2);
+      showRulApiMessage("Sample cycle data loaded. These are synthetic test values.", "info");
+    }
+
+    function showRulApiMessage(message, type) {
+      const el = document.getElementById("rul-api-message");
+      if (!el) return;
+      el.textContent = message;
+      el.className = "alert mb-3";
+      if (type === "success") el.classList.add("alert-success");
+      else if (type === "error") el.classList.add("alert-danger");
+      else el.classList.add("alert-info");
+    }
+
+    async function runRulPrediction() {
+      const button = document.getElementById("rul-predict-button");
+      const textarea = document.getElementById("rul-cycles-json");
+      let payload;
+
+      try {
+        payload = JSON.parse(textarea.value);
+      } catch (error) {
+        showRulApiMessage("Invalid JSON. Check the cycle data and try again.", "error");
+        return;
+      }
+
+      if (!payload || !Array.isArray(payload.cycles) ||
+          payload.cycles.length < 1 || payload.cycles.length > 5) {
+        showRulApiMessage("The request must contain a cycles array with 1 to 5 cycle objects.", "error");
+        return;
+      }
+
+      const equipmentSelect = document.getElementById("rul-equipment-id");
+      payload.equipment_id = equipmentSelect ? (equipmentSelect.value || null) : null;
+
+      const originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = "Predicting...";
+      showRulApiMessage("Sending cycle data to the NASA RUL model...", "info");
+
+      try {
+        const response = await fetch(INDUSTRIALIQ_RUL_API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          const detail = typeof result.detail === "string"
+            ? result.detail
+            : JSON.stringify(result.detail || result);
+          throw new Error(detail);
+        }
+
+        const rul = Number(result.predicted_rul_cycles);
+        if (!Number.isFinite(rul)) throw new Error("API response did not contain a valid predicted_rul_cycles value.");
+
+        document.getElementById("rul-api-cycles").textContent =
+          Number.isInteger(rul) ? String(rul) : rul.toFixed(2);
+        document.getElementById("rul-api-model").textContent = result.model || "NASA model";
+        document.getElementById("rul-api-meta").textContent =
+          "Prediction used " + result.input_cycles_used + " submitted cycle(s); rolling window: " +
+          result.rolling_window + ". Result is an estimate in operating cycles.";
+        const percent = Math.max(0, Math.min(100, (rul / 125) * 100));
+        document.getElementById("rul-api-progress-bar").style.width = percent + "%";
+        document.getElementById("rul-api-progress").setAttribute("aria-valuenow", String(Math.round(rul)));
+        document.getElementById("rul-api-result").classList.remove("d-none");
+
+        showRulApiMessage("RUL prediction completed successfully.", "success");
+      } catch (error) {
+        showRulApiMessage(
+          "RUL API request failed: " + error.message +
+          ". Check that FastAPI is running at " + INDUSTRIALIQ_RUL_API + ".",
+          "error"
+        );
+      } finally {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+
+    function rulEscape(value) {
+      return String(value ?? "").replace(/[&<>\"']/g, function (character) {
+        return {"&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;"}[character];
+      });
+    }
+
+    async function loadActiveRulEquipment() {
+      const select = document.getElementById("rul-equipment-id");
+      const body = document.getElementById("rul-active-equipment-body");
+      try {
+        const [equipmentResponse, historyResponse] = await Promise.all([
+          fetch(IndustrialIQConfig.apiUrl("/api/equipment")),
+          fetch(IndustrialIQConfig.apiUrl("/api/predictions/history?limit=500"))
+        ]);
+        const equipmentData = await equipmentResponse.json();
+        const historyData = await historyResponse.json();
+        if (!equipmentResponse.ok) throw new Error(equipmentData.detail || "Equipment request failed.");
+        if (!historyResponse.ok) throw new Error(historyData.detail || "Prediction history request failed.");
+        const active = (equipmentData.equipment || []).filter((asset) =>
+          String(asset.status || "").toLowerCase() !== "retired"
+        );
+        const latestRul = new Map();
+        (historyData.records || []).filter((record) => String(record.model_type || "").toLowerCase() === "rul")
+          .forEach((record) => {
+            if (record.equipment_id && !latestRul.has(record.equipment_id)) latestRul.set(record.equipment_id, record);
+          });
+        select.innerHTML = '<option value="">Unlinked prediction</option>' + active.map((asset) =>
+          '<option value="' + rulEscape(asset.asset_id) + '">' + rulEscape(asset.name) + ' (' + rulEscape(asset.asset_id) + ')</option>'
+        ).join("");
+        body.innerHTML = active.length ? active.map((asset) => {
+          const record = latestRul.get(asset.asset_id);
+          const rulText = record ? rulEscape(record.prediction || "—") : "No prediction recorded";
+          const dateText = record && record.timestamp ? rulEscape(new Date(record.timestamp).toLocaleString()) : "—";
+          return '<tr><td><a class="text-decoration-none fw-semibold" href="equipment-details.html?asset_id=' +
+            encodeURIComponent(asset.asset_id) + '">' + rulEscape(asset.name) + '</a><div class="small text-secondary">' +
+            rulEscape(asset.asset_id) + '</div></td><td>' + rulText + '</td><td>' + dateText + '</td><td>' +
+            rulEscape(asset.status || "Active") + '</td></tr>';
+        }).join("") : '<tr><td colspan="4" class="text-secondary">No active equipment is registered.</td></tr>';
+      } catch (error) {
+        body.innerHTML = '<tr><td colspan="4" class="text-danger">' + rulEscape(error.message) + '</td></tr>';
+        select.innerHTML = '<option value="">Equipment unavailable</option>';
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", loadActiveRulEquipment);
+  </script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Node.js
+node_modules/
+**/node_modules/
+
+# Build outputs
+build/
+dist/
+release/
+**/dist/
+**/release/
+*.spec
+
+# Local databases and runtime data
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Datasets
+datasets/
+dataset/
+data_raw/
+*.csv
+*.parquet
+
+# Documentation and reports
+docs/
+documentation/
+reports/
+*.pdf
+*.docx
+*.pptx
+*.xlsx
+
+# Temporary files and logs
+*.log
+*.tmp
+*.bak
+logs/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Project-specific exclusions
+notebooks/
+Frontend/release/
+industrialiq_decision_engine.zip
+
+# Internal project notes and reference material
+Permission Matrix.png
+mock data.txt
+project_details.txt
+project_structure.txt
+
+# Experimental models
+models/scania_*.joblib
+
+# Project documentation and archives
+*.zip
+*.txt
+!requirements.txt
+!src/industrialiq_decision_engine/README.md
+!src/industrialiq_decision_engine/api_integration.py.txt
+
+# Frontend template documentation
+Frontend/README.md
+Frontend/README.txt
+
+# Unnecessary frontend source variants
+Frontend/src/pages/industrial/equipment-monitoring-updated.html
+Frontend/src/partials/sidebar-collapse-originall.html

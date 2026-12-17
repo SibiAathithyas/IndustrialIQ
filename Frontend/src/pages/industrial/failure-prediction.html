@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  @@include("../../partials/head/head-meta.html")
+  <title>IndustrialIQ | Failure Prediction</title>
+  @@include("../../partials/head/head-links.html")
+</head>
+<body>
+  <div>
+    @@include("../../partials/sidebar-collapse.html")
+    <div id="content" class="position-relative h-100">
+      @@include("../../partials/topbar-second.html")
+      <div class="custom-container industrial-dashboard">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-6">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge text-success-emphasis bg-success-subtle">FAILURE PREDICTION</span>
+              <span class="text-secondary small">Live model inference</span>
+            </div>
+            <h1 class="mb-1 fs-2">Machine Failure Prediction</h1>
+            <p class="text-secondary mb-0">Estimate failure probability from equipment operating conditions.</p>
+          </div>
+          <a href="@@webRoot/pages/industrial/rul-prediction.html" class="btn btn-primary">View RUL <span class="ms-1">→</span></a>
+        </div>
+
+        <!-- Live failure prediction form -->
+        <div class="card card-lg mb-6">
+          <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+              <div>
+                <h2 class="h4 mb-1">Run a failure prediction</h2>
+                <p class="text-secondary small mb-0">Enter the machine's current operating conditions. Values are sent to the AI4I Random Forest model.</p>
+              </div>
+              <span id="failureApiBadge" class="badge text-secondary-emphasis bg-secondary-subtle">Waiting for input</span>
+            </div>
+
+            <form id="failurePredictionForm">
+              <div class="row g-3">
+                <div class="col-12 col-md-4">
+                  <label for="failureEquipmentId" class="form-label">Registered equipment (optional)</label>
+                  <select id="failureEquipmentId" class="form-select">
+                    <option value="">Unlinked prediction</option>
+                  </select>
+                  <div class="form-text">Only active equipment is available for association.</div>
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="machineType" class="form-label">Machine type</label>
+                  <select id="machineType" class="form-select" required>
+                    <option value="L">L — Low</option>
+                    <option value="M" selected>M — Medium</option>
+                    <option value="H">H — High</option>
+                  </select>
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="airTemperature" class="form-label">Air temperature (K)</label>
+                  <input id="airTemperature" class="form-control" type="number" step="0.1" min="295" max="305" value="300.5" required>
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="processTemperature" class="form-label">Process temperature (K)</label>
+                  <input id="processTemperature" class="form-control" type="number" step="0.1" min="305" max="315" value="310.2" required>
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="rotationalSpeed" class="form-label">Rotational speed (rpm)</label>
+                  <input id="rotationalSpeed" class="form-control" type="number" step="1" min="1000" max="3000" value="1500" required>
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="torque" class="form-label">Torque (Nm)</label>
+                  <input id="torque" class="form-control" type="number" step="0.1" min="3" max="80" value="40" required>
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="toolWear" class="form-label">Tool wear (min)</label>
+                  <input id="toolWear" class="form-control" type="number" step="1" min="0" max="250" value="120" required>
+                </div>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+                <button id="runFailurePrediction" type="submit" class="btn btn-primary">Run prediction</button>
+                <span class="text-secondary small">All temperatures are in Kelvin.</span>
+              </div>
+            </form>
+
+            <div id="failurePredictionError" class="alert alert-danger mt-4 mb-0 d-none" role="alert"></div>
+
+            <div id="failurePredictionResult" class="border rounded-3 p-4 mt-4 d-none" aria-live="polite">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h3 class="h5 mb-0">Prediction result</h3>
+                <span id="failureRiskBadge" class="badge"></span>
+              </div>
+              <div class="row g-3">
+                <div class="col-12 col-md-4">
+                  <div class="text-secondary small mb-1">Predicted condition</div>
+                  <div id="failurePredictionLabel" class="fs-4 fw-bold">—</div>
+                </div>
+                <div class="col-12 col-md-4">
+                  <div class="text-secondary small mb-1">Failure probability</div>
+                  <div id="failureProbability" class="fs-4 fw-bold">—</div>
+                </div>
+                <div class="col-12 col-md-4">
+                  <div class="text-secondary small mb-1">Predicted class</div>
+                  <div id="failurePredictedClass" class="fs-4 fw-bold">—</div>
+                </div>
+              </div>
+              <p class="text-secondary small mt-3 mb-0">This is a model prediction based on the values entered, not a guarantee that a machine will or will not fail.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fleet statistics are calculated from saved, linked failure predictions. -->
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-4 mb-6" id="failureFleetStatistics">
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-3">Assets evaluated</div><div class="fs-2 fw-bold mb-1" id="failureAssetsEvaluated">—</div><div class="small text-primary">Unique active assets with a saved failure prediction</div></div></div></div>
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-3">High risk</div><div class="fs-2 fw-bold mb-1" id="failureHighRiskCount">—</div><div class="small text-danger">Latest linked prediction ≥ 70%</div></div></div></div>
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-3">Watch list</div><div class="fs-2 fw-bold mb-1" id="failureWatchCount">—</div><div class="small text-warning">Latest linked prediction 40–69%</div></div></div></div>
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-3">Model</div><div class="fs-5 fw-bold mb-1" id="failureModelName">Loading…</div><div class="small text-success">Loaded backend model</div></div></div></div>
+        </div>
+
+        <div class="card card-lg mb-6">
+          <div class="card-body">
+            <h2 class="h4 mb-1">Active registered equipment</h2>
+            <p class="text-secondary small">This list is loaded from the SQLite equipment registry. Retired equipment is excluded. These rows do not represent model predictions.</p>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Equipment</th><th>Health</th><th>Registered status</th><th>Registered risk</th></tr></thead>
+                <tbody id="failureActiveEquipmentBody">
+                  <tr><td colspan="4" class="text-secondary">Loading active equipment…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-lg mb-6">
+          <div class="card-body">
+            <h2 class="h4">How to use this page</h2>
+            <p class="text-secondary mb-0">Enter the machine type and five operating measurements, then select Run prediction. The result comes directly from the AI4I failure-classification API. A risk score is a decision-support signal, not a guarantee of failure.</p>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mb-6">
+          <a class="btn btn-outline-primary" href="@@webRoot/pages/industrial/equipment-monitoring.html">Equipment signals</a>
+          <a class="btn btn-outline-secondary" href="@@webRoot/pages/industrial/prediction-history.html">Prediction history</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  @@include("../../partials/scripts.html")
+  <script src="@@webRoot/assets/js/vendors/sidebarnav.js"></script>
+  <script>
+    (() => {
+      const API_URL = "http://127.0.0.1:8000/api/predict/failure";
+      const form = document.getElementById("failurePredictionForm");
+      const submitButton = document.getElementById("runFailurePrediction");
+      const apiBadge = document.getElementById("failureApiBadge");
+      const errorBox = document.getElementById("failurePredictionError");
+      const resultBox = document.getElementById("failurePredictionResult");
+      const equipmentSelect = document.getElementById("failureEquipmentId");
+      const equipmentTableBody = document.getElementById("failureActiveEquipmentBody");
+      const EQUIPMENT_API_URL = "http://127.0.0.1:8000/api/equipment";
+
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>\"']/g, (character) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+        }[character]));
+      }
+
+      async function loadFailureFleetStatistics() {
+        const [historyResponse, modelsResponse, equipmentResponse] = await Promise.all([
+          fetch('http://127.0.0.1:8000/api/predictions/history?limit=500', { cache: 'no-store' }),
+          fetch('http://127.0.0.1:8000/api/models', { cache: 'no-store' }),
+          fetch(EQUIPMENT_API_URL, { cache: 'no-store' })
+        ]);
+        const [history, models, equipment] = await Promise.all([
+          historyResponse.json(), modelsResponse.json(), equipmentResponse.json()
+        ]);
+        if (!historyResponse.ok) throw new Error(history.detail || 'Could not load prediction history.');
+        if (!modelsResponse.ok) throw new Error(models.detail || 'Could not load model information.');
+        if (!equipmentResponse.ok) throw new Error(equipment.detail || 'Could not load equipment registry.');
+
+        const activeIds = new Set((equipment.equipment || [])
+          .filter(a => String(a.status || '').toLowerCase() !== 'retired')
+          .map(a => a.asset_id));
+        const latestByAsset = new Map();
+        (history.records || [])
+          .filter(r => String(r.model_type || '').toLowerCase() === 'failure' && r.equipment_id && activeIds.has(r.equipment_id))
+          .forEach(r => { if (!latestByAsset.has(r.equipment_id)) latestByAsset.set(r.equipment_id, r); });
+        const latest = [...latestByAsset.values()];
+        const high = latest.filter(r => Number(r.failure_probability) >= 0.7).length;
+        const watch = latest.filter(r => Number(r.failure_probability) >= 0.4 && Number(r.failure_probability) < 0.7).length;
+
+        document.getElementById('failureAssetsEvaluated').textContent = String(latest.length);
+        document.getElementById('failureHighRiskCount').textContent = String(high);
+        document.getElementById('failureWatchCount').textContent = String(watch);
+        document.getElementById('failureModelName').textContent = models.failure_model?.model_name || 'Unavailable';
+      }
+
+      async function loadActiveEquipment() {
+        try {
+          const response = await fetch(EQUIPMENT_API_URL);
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.detail || "Could not load equipment.");
+          const active = (data.equipment || []).filter((asset) =>
+            String(asset.status || "").toLowerCase() !== "retired"
+          );
+          equipmentSelect.innerHTML = '<option value="">Unlinked prediction</option>' + active.map((asset) =>
+            '<option value="' + escapeHtml(asset.asset_id) + '">' +
+            escapeHtml(asset.name) + ' (' + escapeHtml(asset.asset_id) + ')</option>'
+          ).join("");
+          equipmentTableBody.innerHTML = active.length ? active.map((asset) =>
+            '<tr><td><a class="text-decoration-none fw-semibold" href="equipment-details.html?asset_id=' +
+            encodeURIComponent(asset.asset_id) + '">' + escapeHtml(asset.name) + '</a><div class="small text-secondary">' +
+            escapeHtml(asset.asset_id) + '</div></td><td>—</td><td>Not run</td><td>' +
+            escapeHtml(asset.status || "Unknown") + '</td></tr>'
+          ).join("") : '<tr><td colspan="4" class="text-secondary">No active equipment is registered.</td></tr>';
+        } catch (error) {
+          equipmentTableBody.innerHTML = '<tr><td colspan="4" class="text-danger">' + escapeHtml(error.message) + '</td></tr>';
+          equipmentSelect.innerHTML = '<option value="">Equipment unavailable</option>';
+        }
+      }
+
+      loadActiveEquipment();
+      loadFailureFleetStatistics().catch((error) => {
+        console.error("Could not load failure fleet statistics:", error);
+        document.getElementById("failureAssetsEvaluated").textContent = "—";
+        document.getElementById("failureHighRiskCount").textContent = "—";
+        document.getElementById("failureWatchCount").textContent = "—";
+        document.getElementById("failureModelName").textContent = "Unavailable";
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        errorBox.classList.add("d-none");
+        resultBox.classList.add("d-none");
+
+        const payload = {
+          machine_type: document.getElementById("machineType").value,
+          air_temperature: Number(document.getElementById("airTemperature").value),
+          process_temperature: Number(document.getElementById("processTemperature").value),
+          rotational_speed: Number(document.getElementById("rotationalSpeed").value),
+          torque: Number(document.getElementById("torque").value),
+          tool_wear: Number(document.getElementById("toolWear").value),
+          equipment_id: equipmentSelect.value || null
+        };
+
+        if (!Object.values(payload).every((value) => value !== "" && value !== null && value !== undefined && (typeof value !== "number" || Number.isFinite(value)))) {
+          errorBox.textContent = "Please enter valid values in all fields.";
+          errorBox.classList.remove("d-none");
+          return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Predicting...";
+        apiBadge.textContent = "Request in progress";
+        apiBadge.className = "badge text-warning-emphasis bg-warning-subtle";
+
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.detail || data.message || "The prediction API returned an error.");
+          }
+
+          const probability = Number(data.failure_probability);
+          if (!Number.isFinite(probability)) {
+            throw new Error("The API response did not contain a valid failure_probability.");
+          }
+
+          const probabilityPercent = probability <= 1 ? probability * 100 : probability;
+          document.getElementById("failurePredictionLabel").textContent = data.prediction || (Number(data.predicted_class) === 1 ? "Failure" : "Normal");
+          document.getElementById("failureProbability").textContent = probabilityPercent.toFixed(2) + "%";
+          document.getElementById("failurePredictedClass").textContent = data.predicted_class ?? "—";
+
+          const risk = String(data.risk_level || "Unknown");
+          const riskBadge = document.getElementById("failureRiskBadge");
+          riskBadge.textContent = risk + " risk";
+          riskBadge.className = "badge " + (
+            risk.toLowerCase() === "high" ? "text-danger-emphasis bg-danger-subtle" :
+            risk.toLowerCase() === "medium" || risk.toLowerCase() === "watch" ? "text-warning-emphasis bg-warning-subtle" :
+            risk.toLowerCase() === "low" ? "text-success-emphasis bg-success-subtle" :
+            "text-secondary-emphasis bg-secondary-subtle"
+          );
+
+          resultBox.classList.remove("d-none");
+          apiBadge.textContent = "Prediction received";
+          apiBadge.className = "badge text-success-emphasis bg-success-subtle";
+        } catch (error) {
+          errorBox.textContent = error.message.includes("Failed to fetch")
+            ? "Could not reach the prediction API. Make sure the FastAPI backend is running and accessible at " + API_URL
+            : error.message;
+          errorBox.classList.remove("d-none");
+          apiBadge.textContent = "API request failed";
+          apiBadge.className = "badge text-danger-emphasis bg-danger-subtle";
+        } finally {
+          submitButton.disabled = false;
+          submitButton.textContent = "Run prediction";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

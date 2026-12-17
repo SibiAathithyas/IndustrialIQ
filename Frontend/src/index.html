@@ -1,0 +1,543 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  @@include("partials/head/head-meta.html")
+  <title>IndustrialIQ | Overview</title>
+  <link rel="stylesheet" href="@@webRoot/node_modules/swiper/swiper-bundle.min.css" />
+  @@include("partials/head/head-links.html")
+</head>
+
+<body>
+  <!-- Vertical Sidebar -->
+  <div>
+    @@include("partials/sidebar-collapse.html")
+
+    <!-- Main Content -->
+    <div id="content" class="position-relative h-100">
+      @@include("partials/topbar-second.html")
+
+      <!-- container -->
+      <div class="custom-container industrial-dashboard">
+
+        <!-- Dashboard heading -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-6">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge text-success-emphasis bg-success-subtle">OVERVIEW</span>
+              <span class="text-secondary small">Live SQLite equipment and prediction records</span>
+            </div>
+            <h1 class="mb-1 fs-2">Industrial Overview</h1>
+            <p class="text-secondary mb-0">
+              A quick view of equipment health, predicted risk and maintenance priorities.
+            </p>
+          </div>
+
+          <a href="@@webRoot/pages/industrial/equipment-monitoring.html" class="btn btn-primary">
+            View equipment <span class="ms-1">→</span>
+          </a>
+        </div>
+
+        <!-- Live backend / model status -->
+        <div class="card card-lg mb-6" id="industrialApiStatusCard">
+          <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+              <div>
+                <h2 class="h5 mb-1">Prediction API status</h2>
+                <p class="text-secondary small mb-0">
+                  Live connection to the IndustrialIQ FastAPI backend and trained prediction models.
+                </p>
+              </div>
+              <span id="industrialApiStatusBadge" class="badge text-secondary-emphasis bg-secondary-subtle">
+                Checking connection…
+              </span>
+            </div>
+
+            <div class="row g-3 mt-2">
+              <div class="col-sm-4">
+                <div class="border rounded p-3 h-100">
+                  <div class="text-secondary small mb-1">Backend</div>
+                  <div id="industrialBackendStatus" class="fw-semibold">Checking…</div>
+                </div>
+              </div>
+
+              <div class="col-sm-4">
+                <div class="border rounded p-3 h-100">
+                  <div class="text-secondary small mb-1">Failure model (AI4I)</div>
+                  <div id="industrialFailureModelStatus" class="fw-semibold">Checking…</div>
+                </div>
+              </div>
+
+              <div class="col-sm-4">
+                <div class="border rounded p-3 h-100">
+                  <div class="text-secondary small mb-1">RUL model (NASA FD001)</div>
+                  <div id="industrialRulModelStatus" class="fw-semibold">Checking…</div>
+                </div>
+              </div>
+            </div>
+
+            <p id="industrialApiStatusMessage" class="text-secondary small mt-3 mb-0" role="status" aria-live="polite">
+              Connecting to http://127.0.0.1:8000/api/health…
+            </p>
+          </div>
+        </div>
+
+        <!-- Key metrics -->
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-4 mb-6">
+
+          <div class="col">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                  <span class="text-secondary">Monitored equipment</span>
+                  <span class="icon-shape icon-sm rounded-circle bg-primary-subtle text-primary">▦</span>
+                </div>
+                <div class="fs-2 fw-bold mb-1" id="overviewTotalEquipment">— <span class="fs-6 fw-normal text-secondary">units</span></div>
+                <div class="small text-secondary">Active registered equipment</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                  <span class="text-secondary">Healthy equipment</span>
+                  <span class="icon-shape icon-sm rounded-circle bg-success-subtle text-success">✓</span>
+                </div>
+                <div class="fs-2 fw-bold mb-1" id="overviewHealthyEquipment">—</div>
+                <div class="small text-success">Based on registered status</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                  <span class="text-secondary">Elevated failure risk</span>
+                  <span class="icon-shape icon-sm rounded-circle bg-warning-subtle text-warning">!</span>
+                </div>
+                <div class="fs-2 fw-bold mb-1" id="overviewAttentionEquipment">— <span class="fs-6 fw-normal text-secondary">units</span></div>
+                <div class="small text-warning">Registered as needing attention</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                  <span class="text-secondary">Active alerts</span>
+                  <span class="icon-shape icon-sm rounded-circle bg-danger-subtle text-danger">⌁</span>
+                </div>
+                <div class="fs-2 fw-bold mb-1" id="overviewPredictionRuns">— <span class="fs-6 fw-normal text-secondary">runs</span></div>
+                <div class="small text-danger">Saved model predictions</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Health trend and alert queue -->
+        <div class="row g-4 mb-6">
+
+          <div class="col-xl-8">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+                  <div>
+                    <h4 class="mb-1">Machine health trend</h4>
+                    <p class="text-secondary small mb-0">Historical health trend is not available from the current API</p>
+                  </div>
+                  <span class="badge text-primary-emphasis bg-primary-subtle">Fleet health</span>
+                </div>
+                <div id="industrialHealthChart" style="min-height:280px" aria-label="Health trend unavailable"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-xl-4">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                  <h4 class="mb-0">Priority alerts</h4>
+                  <a href="@@webRoot/pages/industrial/alerts-anomalies.html" class="small">View all</a>
+                </div>
+
+                <div id="overviewPriorityAlerts"><p class="text-secondary small mb-0">Loading recent linked predictions…</p></div>
+
+                <a href="@@webRoot/pages/industrial/alerts-anomalies.html" class="btn btn-light w-100 mt-3">
+                  Open alert center
+                </a>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Equipment table -->
+        <div class="card card-lg mb-6">
+          <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+              <div>
+                <h4 class="mb-1">Equipment requiring attention</h4>
+                <p class="text-secondary small mb-0">
+                  Latest linked failure predictions from SQLite
+                </p>
+              </div>
+              <a href="@@webRoot/pages/industrial/equipment-monitoring.html" class="btn btn-light btn-sm">
+                All equipment
+              </a>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Equipment</th>
+                    <th>Line</th>
+                    <th>Failure risk</th>
+                    <th>Estimated RUL</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+
+                <tbody id="overviewAttentionTable"><tr><td colspan="6" class="text-secondary">Loading prediction records…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick access -->
+        <div class="row row-cols-1 row-cols-md-3 g-4 mb-6">
+
+          <div class="col">
+            <a href="@@webRoot/pages/industrial/failure-prediction.html" class="card card-lg h-100 text-inherit text-decoration-none">
+              <div class="card-body d-flex align-items-center gap-3">
+                <span class="icon-shape icon-lg rounded-circle bg-primary-subtle text-primary">⌁</span>
+                <div>
+                  <h5 class="mb-1">Failure prediction</h5>
+                  <p class="text-secondary small mb-0">Assess machine failure probability</p>
+                </div>
+                <span class="ms-auto">→</span>
+              </div>
+            </a>
+          </div>
+
+          <div class="col">
+            <a href="@@webRoot/pages/industrial/rul-prediction.html" class="card card-lg h-100 text-inherit text-decoration-none">
+              <div class="card-body d-flex align-items-center gap-3">
+                <span class="icon-shape icon-lg rounded-circle bg-info-subtle text-info">◷</span>
+                <div>
+                  <h5 class="mb-1">Remaining useful life</h5>
+                  <p class="text-secondary small mb-0">Estimate maintenance window</p>
+                </div>
+                <span class="ms-auto">→</span>
+              </div>
+            </a>
+          </div>
+
+          <div class="col">
+            <a href="@@webRoot/pages/industrial/prediction-history.html" class="card card-lg h-100 text-inherit text-decoration-none">
+              <div class="card-body d-flex align-items-center gap-3">
+                <span class="icon-shape icon-lg rounded-circle bg-success-subtle text-success">↻</span>
+                <div>
+                  <h5 class="mb-1">Prediction history</h5>
+                  <p class="text-secondary small mb-0">Review previous model results</p>
+                </div>
+                <span class="ms-auto">→</span>
+              </div>
+            </a>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  @@include("partials/scripts.html")
+
+  <!-- Dashboard vendor scripts -->
+  <script src="@@webRoot/assets/js/vendors/sidebarnav.js"></script>
+  <script src="@@webRoot/node_modules/jsvectormap/dist/js/jsvectormap.min.js"></script>
+  <script src="@@webRoot/node_modules/jsvectormap/dist/maps/world.js"></script>
+  <script src="@@webRoot/node_modules/jsvectormap/dist/maps/world-merc.js"></script>
+  <script src="@@webRoot/node_modules/apexcharts/dist/apexcharts.min.js"></script>
+  <script src="@@webRoot/assets/js/vendors/chart.js"></script>
+  <script src="@@webRoot/node_modules/choices.js/public/assets/scripts/choices.min.js"></script>
+  <script src="@@webRoot/assets/js/vendors/choice.js"></script>
+  <script src="@@webRoot/node_modules/swiper/swiper-bundle.min.js"></script>
+  <script src="@@webRoot/assets/js/vendors/swiper.js"></script>
+
+  <!-- Authentication -->
+  <script src="@@webRoot/assets/js/auth.js"></script>
+
+  <!-- Overview health check and chart -->
+  <script>
+    (function () {
+      'use strict';
+
+      const INDUSTRIALIQ_HEALTH_URL = 'http://127.0.0.1:8000/api/health';
+
+      function setStatus(elementId, text, state) {
+        const element = document.getElementById(elementId);
+        if (!element) return;
+
+        element.textContent = text;
+        element.classList.remove('text-success', 'text-danger', 'text-warning');
+
+        if (state) {
+          element.classList.add(
+            state === 'success' ? 'text-success' :
+            state === 'warning' ? 'text-warning' : 'text-danger'
+          );
+        }
+      }
+
+      async function checkIndustrialApiHealth() {
+        const badge = document.getElementById('industrialApiStatusBadge');
+        const message = document.getElementById('industrialApiStatusMessage');
+
+        const setBadge = function (text, state) {
+          if (!badge) return;
+
+          badge.textContent = text;
+          badge.className = 'badge ' + (
+            state === 'success'
+              ? 'text-success-emphasis bg-success-subtle'
+              : state === 'warning'
+                ? 'text-warning-emphasis bg-warning-subtle'
+                : 'text-danger-emphasis bg-danger-subtle'
+          );
+        };
+
+        try {
+          // Avoid a cached health response and fail clearly if the API does not respond.
+          const controller = new AbortController();
+          const timeoutId = setTimeout(function () {
+            controller.abort();
+          }, 10000);
+
+          let response;
+          try {
+            response = await fetch(INDUSTRIALIQ_HEALTH_URL, {
+              method: 'GET',
+              cache: 'no-store',
+              headers: { 'Accept': 'application/json' },
+              signal: controller.signal
+            });
+          } finally {
+            clearTimeout(timeoutId);
+          }
+
+          if (!response.ok) {
+            throw new Error('Health endpoint returned HTTP ' + response.status);
+          }
+
+          const data = await response.json();
+          const healthy = String(data.status || '').toLowerCase() === 'healthy';
+          const models = data.models_loaded || {};
+
+          const failureLoaded = Boolean(
+            models.ai4i_failure_model ??
+            models.ai4i ??
+            models.failure_model ??
+            false
+          );
+
+          const rulLoaded = Boolean(
+            models.nasa_rul_model ??
+            models.nasa ??
+            models.rul_model ??
+            false
+          );
+
+          setBadge(healthy ? 'Backend online' : 'Backend response received',
+                   healthy ? 'success' : 'warning');
+
+          setStatus(
+            'industrialBackendStatus',
+            healthy ? 'Healthy' : (data.status || 'Unknown'),
+            healthy ? 'success' : 'warning'
+          );
+
+          setStatus(
+            'industrialFailureModelStatus',
+            failureLoaded ? 'Loaded' : 'Not loaded',
+            failureLoaded ? 'success' : 'warning'
+          );
+
+          setStatus(
+            'industrialRulModelStatus',
+            rulLoaded ? 'Loaded' : 'Not loaded',
+            rulLoaded ? 'success' : 'warning'
+          );
+
+          if (message) {
+            message.textContent =
+              'Connected to FastAPI. Model availability reflects the backend health response.';
+            message.className = 'text-secondary small mt-3 mb-0';
+          }
+
+        } catch (error) {
+          console.error('IndustrialIQ health check failed:', error);
+
+          setBadge('Backend unavailable', 'danger');
+          setStatus('industrialBackendStatus', 'Unreachable', 'danger');
+          setStatus('industrialFailureModelStatus', 'Unavailable', 'danger');
+          setStatus('industrialRulModelStatus', 'Unavailable', 'danger');
+
+          if (message) {
+            message.textContent =
+              'Could not reach ' + INDUSTRIALIQ_HEALTH_URL +
+              '. Check that FastAPI is running and that browser requests are allowed.';
+            message.className = 'text-danger small mt-3 mb-0';
+          }
+        }
+      }
+
+      const API_BASE = 'http://127.0.0.1:8000';
+      const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const formatPercent = value => {
+        const n = Number(value);
+        return Number.isFinite(n) ? (n <= 1 ? n * 100 : n).toFixed(1) + '%' : '—';
+      };
+
+      async function loadOverviewData() {
+        const [equipmentResponse, historyResponse] = await Promise.all([
+          fetch(API_BASE + '/api/equipment', { cache: 'no-store' }),
+          fetch(API_BASE + '/api/predictions/history?limit=500', { cache: 'no-store' })
+        ]);
+        const equipmentData = await equipmentResponse.json();
+        const historyData = await historyResponse.json();
+        if (!equipmentResponse.ok) throw new Error(equipmentData.detail || 'Equipment request failed.');
+        if (!historyResponse.ok) throw new Error(historyData.detail || 'Prediction history request failed.');
+
+        const active = (equipmentData.equipment || []).filter(a => String(a.status || '').toLowerCase() !== 'retired');
+        const records = historyData.records || [];
+        const latestByAsset = new Map();
+        records.filter(r => String(r.model_type || '').toLowerCase() === 'failure' && r.equipment_id)
+          .forEach(r => { if (!latestByAsset.has(r.equipment_id)) latestByAsset.set(r.equipment_id, r); });
+        const latestFailure = [...latestByAsset.values()];
+        const healthy = active.filter(a => ['healthy','normal'].includes(String(a.status || '').toLowerCase())).length;
+        const attention = active.filter(a => !['healthy','normal','offline'].includes(String(a.status || '').toLowerCase())).length;
+
+        document.getElementById('overviewTotalEquipment').innerHTML = active.length + ' <span class="fs-6 fw-normal text-secondary">units</span>';
+        document.getElementById('overviewHealthyEquipment').textContent = healthy + ' / ' + active.length;
+        document.getElementById('overviewAttentionEquipment').innerHTML = attention + ' <span class="fs-6 fw-normal text-secondary">units</span>';
+        document.getElementById('overviewPredictionRuns').innerHTML = records.length + ' <span class="fs-6 fw-normal text-secondary">runs</span>';
+
+        const attentionRows = latestFailure.filter(r => Number(r.failure_probability) >= 0.4)
+          .sort((a,b) => Number(b.failure_probability || 0) - Number(a.failure_probability || 0));
+        const equipmentById = new Map(active.map(a => [a.asset_id, a]));
+        document.getElementById('overviewAttentionTable').innerHTML = attentionRows.length ? attentionRows.map(r => {
+          const asset = equipmentById.get(r.equipment_id);
+          const pct = Number(r.failure_probability);
+          const level = String(r.risk_level || (pct >= .7 ? 'High' : pct >= .4 ? 'Watch' : 'Low'));
+          const badge = level.toLowerCase() === 'high' ? 'danger' : level.toLowerCase() === 'medium' || level.toLowerCase() === 'watch' ? 'warning' : 'success';
+          return '<tr><td><div class="fw-semibold">' + escapeHtml(asset?.name || r.equipment_id) + '</div><div class="text-secondary small">' + escapeHtml(r.equipment_id) + '</div></td><td>' + escapeHtml(asset?.line || '—') + '</td><td><span class="fw-semibold">' + formatPercent(r.failure_probability) + '</span></td><td>—</td><td><span class="badge text-' + badge + '-emphasis bg-' + badge + '-subtle">' + escapeHtml(level) + '</span></td><td><a href="@@webRoot/pages/industrial/prediction-history.html" class="small">History</a></td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-secondary">No linked failure predictions currently require attention.</td></tr>';
+
+        document.getElementById('overviewPriorityAlerts').innerHTML = attentionRows.slice(0,3).map(r => {
+          const asset = equipmentById.get(r.equipment_id);
+          return '<div class="py-3 border-bottom"><div class="fw-semibold">' + escapeHtml(asset?.name || r.equipment_id) + ' · ' + escapeHtml(r.risk_level || 'Failure risk') + '</div><div class="text-secondary small">Failure probability: ' + formatPercent(r.failure_probability) + '</div><div class="text-secondary small mt-1">' + escapeHtml(r.timestamp ? new Date(r.timestamp).toLocaleString() : 'Timestamp unavailable') + '</div></div>';
+        }).join('') || '<p class="text-secondary small mb-0">No linked high-risk or watch-level failure predictions found.</p>';
+      }
+
+      function initializeHealthChart() {
+        const chartElement = document.querySelector('#industrialHealthChart');
+        if (chartElement) {
+          chartElement.innerHTML = '<div class="text-secondary small py-5 text-center">No historical health time-series endpoint is currently available.</div>';
+        }
+        return;
+
+        if (!chartElement || typeof window.ApexCharts === 'undefined') return;
+
+        const chart = new ApexCharts(chartElement, {
+          chart: {
+            type: 'area',
+            height: 280,
+            toolbar: { show: false },
+            fontFamily: 'inherit',
+            foreColor: 'var(--bs-secondary-color)'
+          },
+          series: [{
+            name: 'Health score',
+            data: [91, 89, 92, 87, 85, 88, 86]
+          }],
+          xaxis: {
+            categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            axisBorder: { show: false },
+            axisTicks: { show: false }
+          },
+          yaxis: {
+            min: 60,
+            max: 100,
+            tickAmount: 4,
+            labels: {
+              formatter: function (value) {
+                return Math.round(value) + '%';
+              }
+            }
+          },
+          dataLabels: { enabled: false },
+          stroke: { curve: 'smooth', width: 3 },
+          fill: {
+            type: 'gradient',
+            gradient: { opacityFrom: 0.28, opacityTo: 0.02 }
+          },
+          grid: {
+            borderColor: 'var(--bs-border-color)',
+            strokeDashArray: 4
+          },
+          tooltip: {
+            y: {
+              formatter: function (value) {
+                return value + '%';
+              }
+            }
+          },
+          colors: ['#10b981'],
+          legend: { show: false }
+        });
+
+        chart.render();
+      }
+
+      // This script is at the end of the document, so the DOM is already parsed.
+      // Authenticate first, then run the Overview page features.
+      (async function initializeOverview() {
+        try {
+          if (!window.IndustrialIQAuth ||
+              typeof window.IndustrialIQAuth.requireAuth !== 'function') {
+            console.error('IndustrialIQAuth is unavailable. Check that auth.js loaded successfully.');
+            return;
+          }
+
+          const user = await window.IndustrialIQAuth.requireAuth();
+          if (!user) return;
+
+          console.log('Authenticated user:', user);
+
+          // Start both dashboard features only after authentication succeeds.
+          checkIndustrialApiHealth();
+          initializeHealthChart();
+          loadOverviewData().catch(error => {
+            console.error("Overview data load failed:", error);
+            document.getElementById("overviewAttentionTable").innerHTML = '<tr><td colspan="6" class="text-danger">' + escapeHtml(error.message) + '</td></tr>';
+            document.getElementById("overviewPriorityAlerts").textContent = "Could not load prediction records.";
+          });
+
+        } catch (error) {
+          console.error('IndustrialIQ Overview initialization failed:', error);
+        }
+      })();
+
+    })();
+  </script>
+</body>
+</html>

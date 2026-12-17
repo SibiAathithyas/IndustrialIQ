@@ -1,0 +1,316 @@
+<!-- navbar -->
+<div class="navbar-glass navbar navbar-expand-lg px-0 px-lg-4">
+  <div class="container-fluid px-lg-0">
+    <div class="d-flex align-items-center gap-4">
+      <!-- Collapse -->
+      <div class="d-block d-lg-none">
+        <a class="text-inherit" data-bs-toggle="offcanvas" href="#offcanvasExample" role="button"
+          aria-controls="offcanvasExample">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            class="icon icon-tabler icons-tabler-outline icon-tabler-menu-2">
+            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+            <path d="M4 6l16 0" />
+            <path d="M4 12l16 0" />
+            <path d="M4 18l16 0" />
+          </svg>
+        </a>
+      </div>
+      <div class="d-none d-lg-block">
+        <a class="sidebar-toggle d-flex texttooltip p-3" href="javascript:void(0)" data-template="collapseMessage">
+          <span class="collapse-mini">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+              class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-bar-left text-secondary">
+              <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+              <path d="M4 12l10 0" />
+              <path d="M4 12l4 4" />
+              <path d="M4 12l4 -4" />
+              <path d="M20 4l0 16" />
+            </svg>
+          </span>
+          <span class="collapse-expanded">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+              class="icon icon-tabler icons-tabler-outline icon-tabler-arrow-bar-right text-secondary">
+              <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+              <path d="M20 12l-10 0" />
+              <path d="M20 12l-4 4" />
+              <path d="M20 12l-4 -4" />
+              <path d="M4 4l0 16" />
+            </svg>
+            <div id="collapseMessage" class="d-none">
+              <span class="small">Collapse</span>
+            </div>
+          </span>
+        </a>
+      </div>
+      <!-- Logo -->
+      <!-- <div class="d-block d-md-none">
+        <a href="@@webRoot/index.html">
+          <img src="@@webRoot/assets/images/brand/logo/logo-icon.svg" alt="" />
+        </a>
+      </div> -->
+    </div>
+
+    <!-- Navbar nav -->
+    <ul class="list-unstyled d-flex align-items-center mb-0 gap-2">
+      <!-- Pages link -->
+      <li>
+        <button type="button" class="btn btn-white" data-bs-toggle="modal" data-bs-target="#searchModal">
+          <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+              class="icon icon-tabler icons-tabler-outline icon-tabler-search">
+              <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+              <circle cx="10" cy="10" r="7" />
+              <line x1="21" y1="21" x2="15" y2="15" />
+            </svg>
+          </span>
+          <small class="ms-1">⌘K</small>
+        </button>
+        <!-- Modal -->
+      </li>
+      <!-- Light dark mode-->
+      <li>
+        <div class="dropdown">
+          <button class="btn btn-ghost btn-icon rounded-circle d-flex align-items-center" type="button"
+            aria-expanded="false" data-bs-toggle="dropdown" aria-label="Toggle theme (auto)">
+            <i class="ti theme-icon-active lh-1 fs-5"><i class="ti theme-icon ti-sun"></i></i>
+            <span class="visually-hidden bs-theme-text">Toggle theme</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow">
+            <li>
+              <button type="button" class="dropdown-item d-flex align-items-center active" data-bs-theme-value="light"
+                aria-pressed="true">
+                <i class="ti theme-icon ti ti-sun"></i>
+                <span class="ms-2">Light</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="dropdown-item d-flex align-items-center" data-bs-theme-value="dark"
+                aria-pressed="false">
+                <i class="ti theme-icon ti-moon-stars"></i>
+                <span class="ms-2">Dark</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="dropdown-item d-flex align-items-center" data-bs-theme-value="auto"
+                aria-pressed="false">
+                <i class="ti theme-icon ti-circle-half-2"></i>
+                <span class="ms-2">Auto</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </li>
+      <!-- Bell icon -->
+      <li>
+        <a class="position-relative btn-icon btn-ghost btn rounded-circle" data-bs-toggle="offcanvas"
+          href="#offcanvasNotification" role="button" aria-controls="offcanvasNotification">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+            class="icon icon-tabler icons-tabler-outline icon-tabler-bell">
+            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+            <path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" />
+            <path d="M9 17v1a3 3 0 0 0 6 0v-1" />
+          </svg>
+          <span id="industrialIQUnreadBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger mt-2 ms-n2" hidden>0<span class="visually-hidden">unread notifications</span></span>
+        </a>
+      </li>
+
+      <!-- User profile and logout -->
+      <li>
+        <div class="dropdown">
+          <button class="btn btn-ghost d-flex align-items-center gap-2 px-2" type="button"
+            id="industrialIQProfile" data-bs-toggle="dropdown" aria-expanded="false"
+            aria-label="Open user menu">
+            <span class="avatar avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
+              <i class="ti ti-user fs-5"></i>
+            </span>
+            <span class="d-none d-md-block text-start">
+              <span class="d-block fw-semibold" id="navUserName">Loading...</span>
+              <small class="text-secondary" id="navUserRole">User</small>
+            </span>
+            <i class="ti ti-chevron-down"></i>
+          </button>
+
+          <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="industrialIQProfile">
+            <li class="px-3 py-2">
+              <div class="fw-semibold" id="profileDropdownName">Industrial User</div>
+              <small class="text-secondary" id="profileDropdownEmail">Loading...</small>
+              <div class="mt-2">
+                <span class="badge bg-primary-subtle text-primary" id="profileDropdownRole">Operator</span>
+              </div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <button type="button" class="dropdown-item text-danger d-flex align-items-center gap-2"
+                id="industrialIQLogout">
+                <i class="ti ti-logout fs-5"></i>
+                Sign Out
+              </button>
+            </li>
+          </ul>
+        </div>
+      </li>
+    </ul>
+  </div>
+</div>
+<!-- Live IndustrialIQ notifications -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasNotification" aria-labelledby="offcanvasNotificationLabel">
+  <div class="sticky-top bg-white">
+    <div class="offcanvas-header">
+      <h5 class="mb-0" id="offcanvasNotificationLabel">Notifications</h5>
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" class="btn btn-link link-primary p-0" id="industrialIQMarkAllRead" title="Mark all as read">Mark all read</button>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+      </div>
+    </div>
+    <ul class="nav nav-line-bottom" role="tablist">
+      <li class="nav-item"><button class="nav-link active px-4 py-2" data-iq-notification-view="all" type="button">All</button></li>
+      <li class="nav-item"><button class="nav-link px-4 py-2" data-iq-notification-view="following" type="button">Following</button></li>
+      <li class="nav-item"><button class="nav-link px-4 py-2" data-iq-notification-view="archive" type="button">Archive</button></li>
+    </ul>
+  </div>
+  <div class="list-group list-group-flush" id="industrialIQNotificationList" style="overflow-y:auto;max-height:calc(100vh - 150px)">
+    <div class="p-5 text-secondary">Loading notifications...</div>
+  </div>
+</div>
+
+<!-- Modal of pages -->
+<div class="modal fade" id="searchModal" tabindex="-1" aria-labelledby="searchModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0">
+        <input type="search" class="form-control border-0 rounded-0 ps-0 form-focus-none" id="globalSearchInput"
+          placeholder="Search any word..." aria-label="Search" aria-describedby="search-addon" />
+        <button type="button" class="btn btn-white btn-sm" data-bs-dismiss="modal" aria-label="Close">Esc</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- IndustrialIQ notification client -->
+<script>
+(function () {
+  'use strict';
+  function initializeNotifications() {
+    const auth = window.IndustrialIQAuth;
+    const list = document.getElementById('industrialIQNotificationList');
+    const badge = document.getElementById('industrialIQUnreadBadge');
+    if (!auth || !list || list.dataset.initialized === 'true') return;
+    list.dataset.initialized = 'true';
+    const API = auth.apiBase;
+    let activeView = 'all';
+    let knownIds = new Set();
+    let firstLoad = true;
+    let timer = null;
+    const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    async function request(path, method) {
+      const session = auth.getSession();
+      if (!session || !session.token) return null;
+      const response = await fetch(API + path, {method: method || 'GET', headers: {Authorization: 'Bearer ' + session.token, 'Content-Type': 'application/json'}});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || 'Notification request failed');
+      return data;
+    }
+    function timeLabel(value) {
+      if (!value) return '';
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
+    }
+    function showPopup(item) {
+      let host = document.getElementById('industrialIQToastHost');
+      if (!host) { host = document.createElement('div'); host.id = 'industrialIQToastHost'; host.style.cssText = 'position:fixed;right:20px;top:20px;z-index:1090;width:min(380px,calc(100vw - 40px))'; document.body.appendChild(host); }
+      const toast = document.createElement('div');
+      toast.className = 'alert alert-' + (item.threshold >= 100 ? 'danger' : item.threshold >= 95 ? 'warning' : 'info') + ' shadow mb-2';
+      toast.innerHTML = '<div class="fw-semibold">' + escapeHTML(item.title) + '</div><div class="small mt-1">' + escapeHTML(item.message) + '</div>';
+      host.appendChild(toast);
+      window.setTimeout(() => toast.remove(), 7000);
+    }
+    function render(items) {
+      if (!items.length) { list.innerHTML = '<div class="p-5 text-secondary">No notifications in this view.</div>'; return; }
+      list.innerHTML = items.map(item => {
+        const color = item.threshold >= 100 ? 'danger' : item.threshold >= 95 ? 'warning' : 'info';
+        return '<div class="list-group-item p-4 border-bottom" data-notification-id="' + item.id + '">' +
+          '<div class="d-flex justify-content-between gap-2"><div class="min-w-0"><div class="fw-semibold">' + escapeHTML(item.title) + '</div>' +
+          '<div class="small text-secondary mt-1">' + escapeHTML(item.message) + '</div><small class="text-secondary d-block mt-2">' + escapeHTML(timeLabel(item.created_at)) + ' · ' + item.threshold + '%</small></div>' +
+          '<span class="badge bg-' + color + '-subtle text-' + color + ' align-self-start">' + escapeHTML(item.alert_level) + '</span></div>' +
+          '<div class="d-flex gap-2 mt-3">' + (item.is_read ? '' : '<button class="btn btn-sm btn-outline-primary" data-iq-read="' + item.id + '">Mark read</button>') +
+          (item.is_archived ? '' : '<button class="btn btn-sm btn-outline-secondary" data-iq-archive="' + item.id + '">Archive</button>') + '</div></div>';
+      }).join('');
+      list.querySelectorAll('[data-iq-read]').forEach(button => button.addEventListener('click', async () => { try { await request('/api/notifications/' + button.dataset.iqRead + '/read', 'PATCH'); await refresh(false); } catch (e) { console.error(e); } }));
+      list.querySelectorAll('[data-iq-archive]').forEach(button => button.addEventListener('click', async () => { try { await request('/api/notifications/' + button.dataset.iqArchive + '/archive', 'PATCH'); await refresh(false); } catch (e) { console.error(e); } }));
+    }
+    async function refresh(allowPopups) {
+      try {
+        const data = await request('/api/notifications?view=' + activeView + '&limit=100');
+        if (!data) return;
+        const items = data.notifications || [];
+        if (badge) { badge.textContent = data.unread_count > 99 ? '99+' : String(data.unread_count || 0); badge.hidden = !(data.unread_count > 0); }
+        if (allowPopups && !firstLoad) { items.forEach(item => { if (!knownIds.has(item.id) && !item.is_read) showPopup(item); }); }
+        items.forEach(item => knownIds.add(item.id));
+        render(items);
+        firstLoad = false;
+      } catch (error) { console.error('IndustrialIQ notifications:', error); if (!list.dataset.loaded) list.innerHTML = '<div class="p-5 text-danger">Unable to load notifications. Please sign in again.</div>'; }
+      list.dataset.loaded = 'true';
+    }
+    document.querySelectorAll('[data-iq-notification-view]').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('[data-iq-notification-view]').forEach(item => item.classList.remove('active'));
+      button.classList.add('active'); activeView = button.dataset.iqNotificationView; refresh(false);
+    }));
+    document.getElementById('industrialIQMarkAllRead')?.addEventListener('click', async () => { try { await request('/api/notifications/read-all', 'POST'); await refresh(false); } catch (e) { console.error(e); } });
+    const panel = document.getElementById('offcanvasNotification');
+    panel?.addEventListener('show.bs.offcanvas', () => refresh(false));
+    refresh(false);
+    timer = window.setInterval(() => refresh(true), 10000);
+    window.addEventListener('beforeunload', () => { if (timer) window.clearInterval(timer); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeNotifications, {once:true});
+  else initializeNotifications();
+})();
+</script>
+
+<!-- IndustrialIQ profile menu and logout -->
+<script>
+(function () {
+  'use strict';
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const auth = window.IndustrialIQAuth;
+
+    if (!auth) {
+      console.error('IndustrialIQAuth is unavailable. Load assets/js/auth.js on this page.');
+      return;
+    }
+
+    const session = auth.getSession();
+    const user = session && session.user;
+
+    if (user) {
+      const fullName = user.full_name || 'Industrial User';
+      const email = user.email || '';
+      const role = user.role || 'Operator';
+
+      const setText = function (id, value) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value;
+      };
+
+      setText('navUserName', fullName);
+      setText('navUserRole', role);
+      setText('profileDropdownName', fullName);
+      setText('profileDropdownEmail', email);
+      setText('profileDropdownRole', role);
+    }
+
+    const logoutButton = document.getElementById('industrialIQLogout');
+    if (logoutButton) {
+      logoutButton.addEventListener('click', function () {
+        auth.logout();
+      });
+    }
+  });
+})();
+</script>

@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  @@include("../../partials/head/head-meta.html")
+  <title>IndustrialIQ | Equipment Details</title>
+  @@include("../../partials/head/head-links.html")
+  <style>
+    .eq-hero-icon { width: 54px; height: 54px; display:flex; align-items:center; justify-content:center; border-radius:14px; background:var(--bs-tertiary-bg); }
+    .eq-metric { font-size:1.75rem; font-weight:700; line-height:1.15; }
+    .eq-progress { height:9px; border-radius:20px; background:var(--bs-tertiary-bg); overflow:hidden; }
+    .eq-progress span { display:block; height:100%; border-radius:inherit; }
+    .eq-timeline { position:relative; padding-left:1.6rem; }
+    .eq-timeline:before { content:""; position:absolute; left:6px; top:7px; bottom:8px; width:2px; background:var(--bs-border-color); }
+    .eq-timeline-item { position:relative; padding-bottom:1.4rem; }
+    .eq-timeline-item:last-child { padding-bottom:0; }
+    .eq-timeline-item:before { content:""; position:absolute; left:-1.6rem; top:5px; width:14px; height:14px; border-radius:50%; background:var(--bs-secondary); border:3px solid var(--bs-body-bg); box-shadow:0 0 0 1px var(--bs-border-color); }
+    .eq-timeline-item.completed:before { background:var(--bs-success); }
+    .eq-timeline-item.pending:before { background:var(--bs-warning); }
+    .eq-info-label { color:var(--bs-secondary-color); font-size:.82rem; margin-bottom:.25rem; }
+    .eq-info-value { font-weight:600; overflow-wrap:anywhere; }
+    .eq-placeholder { border:1px dashed var(--bs-border-color); border-radius:.75rem; padding:1rem; color:var(--bs-secondary-color); }
+  </style>
+</head>
+<body>
+  <div>
+    @@include("../../partials/sidebar-collapse.html")
+    <div id="content" class="position-relative h-100">
+      @@include("../../partials/topbar-second.html")
+      <div class="custom-container industrial-dashboard">
+
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+          <div>
+            <a href="@@webRoot/pages/industrial/equipment-monitoring.html" class="text-decoration-none small">← Back to Equipment Monitoring</a>
+            <div class="d-flex align-items-center gap-2 mt-2 mb-2">
+              <span class="badge text-primary-emphasis bg-primary-subtle">EQUIPMENT PROFILE</span>
+              <span class="text-secondary small" id="eq-source-label">Loading registry data…</span>
+            </div>
+            <h1 class="mb-1 fs-2" id="eq-title">Loading equipment…</h1>
+            <p class="text-secondary mb-0" id="eq-subtitle">Retrieving equipment information from IndustrialIQ.</p>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary" id="eq-refresh" type="button">Refresh</button>
+            <a href="@@webRoot/pages/industrial/maintenance-intelligence.html" class="btn btn-primary">Maintenance intelligence</a>
+          </div>
+        </div>
+
+        <div id="eq-message" class="alert d-none" role="status" aria-live="polite"></div>
+
+        <div class="row g-4 mb-4">
+          <div class="col-12 col-xl-8">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="eq-hero-icon">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-7h6v7"/><path d="M8 9h.01M16 9h.01"/></svg>
+                    </div>
+                    <div>
+                      <div class="text-secondary small">Asset identification</div>
+                      <div class="h4 mb-0" id="eq-asset-id">—</div>
+                    </div>
+                  </div>
+                  <div id="eq-status-badge"><span class="badge text-secondary-emphasis bg-secondary-subtle">Loading</span></div>
+                </div>
+                <div class="row g-4">
+                  <div class="col-6 col-md-3"><div class="eq-info-label">Location</div><div class="eq-info-value" id="eq-location">—</div></div>
+                  <div class="col-6 col-md-3"><div class="eq-info-label">Equipment health</div><div class="eq-info-value" id="eq-health-inline">—</div></div>
+                  <div class="col-6 col-md-3"><div class="eq-info-label">Registered risk</div><div class="eq-info-value" id="eq-risk">—</div></div>
+                  <div class="col-6 col-md-3"><div class="eq-info-label">Registry source</div><div class="eq-info-value">SQLite</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-xl-4">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <div class="text-secondary mb-2">Equipment health score</div>
+                <div class="d-flex align-items-end justify-content-between mb-3">
+                  <div class="eq-metric" id="eq-health">—</div>
+                  <span id="eq-health-label" class="badge text-secondary-emphasis bg-secondary-subtle">—</span>
+                </div>
+                <div class="eq-progress"><span id="eq-health-bar" class="bg-success" style="width:0%"></span></div>
+                <p class="small text-secondary mt-3 mb-0">Health score is the value stored in the equipment registry. It is not a live sensor-derived calculation.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-4 mb-4">
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-2">Temperature</div><div class="eq-metric" id="eq-temperature">—</div><div class="small text-secondary">Registry reading · °C</div></div></div></div>
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-2">Vibration</div><div class="eq-metric" id="eq-vibration">—</div><div class="small text-secondary">Registry reading · mm/s</div></div></div></div>
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-2">Maintenance urgency</div><div class="eq-metric fs-3" id="eq-urgency">—</div><div class="small text-secondary">Decision engine classification</div></div></div></div>
+          <div class="col"><div class="card card-lg h-100"><div class="card-body"><div class="text-secondary mb-2">Priority score</div><div class="eq-metric" id="eq-priority">—</div><div class="small text-secondary">Ordinal rule-based score</div></div></div></div>
+        </div>
+
+        <!-- Operating Configuration and Historical Runtime (additive section) -->
+        <div class="card card-lg mb-4" id="eq-operating-configuration">
+          <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+              <h2 class="h4 mb-0">Operating Configuration & Historical Runtime</h2>
+              <span class="badge text-secondary-emphasis bg-secondary-subtle" id="eq-runtime-status">Loading runtime…</span>
+            </div>
+            <p class="text-secondary small mb-4">
+              Operating schedule and accumulated runtime retrieved from the equipment runtime API.
+              Lifetime hours include previous maintenance cycles and are not reset after servicing.
+            </p>
+
+            <div class="row g-4">
+              <div class="col-6 col-md-3">
+                <div class="eq-info-label">Operating frequency</div>
+                <div class="eq-info-value" id="eq-operating-frequency">—</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="eq-info-label">Daily operating hours</div>
+                <div class="eq-info-value" id="eq-daily-operating-hours">—</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="eq-info-label">Simulated weekday</div>
+                <div class="eq-info-value" id="eq-simulated-weekday">—</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="eq-info-label">Simulated time of day</div>
+                <div class="eq-info-value" id="eq-simulated-time">—</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="eq-info-label">Lifetime operating hours</div>
+                <div class="eq-info-value" id="eq-lifetime-runtime">—</div>
+                <div class="small text-secondary">Across all completed service cycles</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="eq-info-label">Current maintenance cycle</div>
+                <div class="eq-info-value" id="eq-runtime-cycle-usage">—</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="eq-info-label">Maintenance interval</div>
+                <div class="eq-info-value" id="eq-runtime-interval">—</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="eq-info-label">Next operating day</div>
+                <div class="eq-info-value" id="eq-next-operating-day">—</div>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                <span class="fw-semibold small">Weekly operating schedule</span>
+                <span class="text-secondary small" id="eq-operating-days-label">—</span>
+              </div>
+              <div class="d-flex gap-2" id="eq-operating-days">
+                <span class="text-secondary small">Loading operating days…</span>
+              </div>
+            </div>
+            <div class="small text-secondary mt-3" id="eq-runtime-note">
+              Runtime values are simulated and do not represent physical sensor telemetry.
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+          <div class="col-12 col-xl-7">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <h2 class="h4 mb-1">Preventive maintenance schedule</h2>
+                <p class="text-secondary small mb-3">Schedule and service usage retrieved from the IndustrialIQ maintenance API.</p>
+                <div class="eq-placeholder mb-3" id="eq-schedule-panel">
+                  <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <span class="fw-semibold">Service interval progress</span>
+                    <span class="badge text-secondary-emphasis bg-secondary-subtle" id="eq-schedule-badge">Loading</span>
+                  </div>
+                  <div class="eq-progress"><span id="eq-schedule-bar" class="bg-secondary" style="width:0%"></span></div>
+                  <div class="small mt-2" id="eq-schedule-summary">Retrieving maintenance schedule…</div>
+                  <div class="d-flex flex-wrap justify-content-between gap-2 small mt-2">
+                    <span id="eq-schedule-usage">Current usage: —</span>
+                    <span id="eq-schedule-remaining">Remaining: —</span>
+                  </div>
+                  <div class="row g-2 mt-2" id="eq-operating-hour-cycle" hidden>
+                    <div class="col-12 col-md-4">
+                      <div class="small text-secondary">Lifetime operating hours</div>
+                      <div class="fw-semibold" id="eq-lifetime-hours">—</div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                      <div class="small text-secondary">Last serviced at</div>
+                      <div class="fw-semibold" id="eq-last-service-hours">—</div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                      <div class="small text-secondary">Next service target</div>
+                      <div class="fw-semibold" id="eq-next-service-hours">—</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <button class="btn btn-primary btn-sm" type="button" id="eq-toggle-schedule-form">Configure schedule</button>
+                  <button class="btn btn-outline-secondary btn-sm" type="button" id="eq-toggle-usage-form" disabled>Update usage</button>
+                  <button class="btn btn-outline-success btn-sm" type="button" id="eq-toggle-service-form" disabled>Record completed service</button>
+                </div>
+                <form id="eq-service-form" class="border rounded p-3 mb-3 d-none">
+                  <h3 class="h6 mb-3">Record completed preventive service</h3>
+                  <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                      <label class="form-label" for="eq-service-event-date">Service date</label>
+                      <input class="form-control" id="eq-service-event-date" type="date" required>
+                    </div>
+                    <div class="col-12 col-md-8">
+                      <label class="form-label" for="eq-service-performed-by">Performed by</label>
+                      <input class="form-control" id="eq-service-performed-by" type="text" maxlength="200" placeholder="Maintenance engineer / team">
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label" for="eq-service-description">Service description</label>
+                      <textarea class="form-control" id="eq-service-description" rows="2" minlength="3" maxlength="2000" required>Preventive maintenance completed.</textarea>
+                    </div>
+                    <div class="col-12 col-md-6">
+                      <label class="form-label" for="eq-service-equipment-status">Equipment condition after service</label>
+                      <select class="form-select" id="eq-service-equipment-status" required>
+                        <option value="" selected disabled>Select assessed condition</option>
+                        <option value="Healthy">Healthy</option>
+                        <option value="Needs Attention">Needs Attention</option>
+                        <option value="Offline">Offline</option>
+                      </select>
+                      <div class="small text-secondary mt-1">Choose the condition confirmed by the maintenance team. The system will update the equipment registry.</div>
+                    </div>
+                  </div>
+                  <div class="d-flex gap-2 mt-3">
+                    <button class="btn btn-success btn-sm" type="submit" id="eq-save-service">Record service and reset interval</button>
+                    <button class="btn btn-outline-secondary btn-sm" type="button" id="eq-cancel-service">Cancel</button>
+                  </div>
+                  <div class="small text-secondary mt-2">This records a completed preventive service, resets the maintenance meter to zero, and retains lifetime operating hours.</div>
+                </form>
+                <form id="eq-schedule-form" class="border rounded p-3 mb-3 d-none">
+                  <h3 class="h6 mb-3">Preventive maintenance configuration</h3>
+                  <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                      <label class="form-label" for="eq-interval-value">Service interval</label>
+                      <input class="form-control" id="eq-interval-value" type="number" min="0.01" step="any" required>
+                    </div>
+                    <div class="col-12 col-md-4">
+                      <label class="form-label" for="eq-interval-unit">Interval unit</label>
+                      <select class="form-select" id="eq-interval-unit" required>
+                        <option value="operating_hours">Operating hours</option>
+                        <option value="cycles">Cycles</option>
+                        <option value="days">Days</option>
+                        <option value="kilometres">Kilometres</option>
+                      </select>
+                    </div>
+                    <div class="col-12 col-md-4">
+                      <label class="form-label" for="eq-current-usage">Current usage</label>
+                      <input class="form-control" id="eq-current-usage" type="number" min="0" step="any" value="0" required>
+                    </div>
+                    <div class="col-12 col-md-6">
+                      <label class="form-label" for="eq-last-service-date">Last service date</label>
+                      <input class="form-control" id="eq-last-service-date" type="date">
+                    </div>
+                    <div class="col-12 col-md-6">
+                      <label class="form-label" for="eq-next-service-date">Next scheduled service date</label>
+                      <input class="form-control" id="eq-next-service-date" type="date">
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label" for="eq-schedule-notes">Notes</label>
+                      <textarea class="form-control" id="eq-schedule-notes" rows="2" maxlength="2000" placeholder="e.g. Routine inspection and lubrication"></textarea>
+                    </div>
+                  </div>
+                  <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button class="btn btn-primary btn-sm" type="submit" id="eq-save-schedule">Save schedule</button>
+                    <button class="btn btn-outline-secondary btn-sm" type="button" id="eq-cancel-schedule">Cancel</button>
+                  </div>
+                  <div class="small text-secondary mt-2">Usage is a manually entered meter reading. It is not automatically collected from equipment sensors.</div>
+                </form>
+                <form id="eq-usage-form" class="border rounded p-3 mb-3 d-none">
+                  <label class="form-label" for="eq-usage-value">Updated meter reading</label>
+                  <div class="d-flex gap-2">
+                    <input class="form-control" id="eq-usage-value" type="number" min="0" step="any" required>
+                    <button class="btn btn-primary btn-sm" type="submit">Save usage</button>
+                    <button class="btn btn-outline-secondary btn-sm" type="button" id="eq-cancel-usage">Cancel</button>
+                  </div>
+                </form>
+                <div class="row g-3">
+                  <div class="col-12 col-md-6">
+                    <div class="p-3 rounded bg-body-tertiary h-100">
+                      <div class="small text-secondary mb-1">Previous service</div>
+                      <div class="fw-semibold" id="eq-previous-service">Loading…</div>
+                      <div class="small text-secondary" id="eq-previous-service-detail">Checking maintenance history.</div>
+                    </div>
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <div class="p-3 rounded bg-body-tertiary h-100">
+                      <div class="small text-secondary mb-1">Next scheduled service</div>
+                      <div class="fw-semibold" id="eq-next-service">Loading…</div>
+                      <div class="small text-secondary" id="eq-next-service-detail">Checking maintenance schedule.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-xl-5">
+            <div class="card card-lg h-100">
+              <div class="card-body">
+                <h2 class="h4 mb-1">Maintenance timeline</h2>
+                <p class="text-secondary small mb-4">Equipment lifecycle events recorded in IndustrialIQ.</p>
+                <div class="eq-timeline" id="eq-maintenance-timeline">
+                  <div class="eq-timeline-item completed">
+                    <div class="fw-semibold">Equipment registered</div>
+                    <div class="small text-secondary" id="eq-registration-event">Existing sample registry record</div>
+                  </div>
+                  <div class="eq-timeline-item">
+                    <div class="fw-semibold">Maintenance history</div>
+                    <div class="small text-secondary">Loading maintenance events…</div>
+                  </div>
+                </div>
+                <div class="small text-secondary mt-4" id="eq-timeline-note">Timeline reflects events recorded in the maintenance database.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-lg mb-4">
+          <div class="card-body">
+            <h2 class="h4 mb-1">Equipment specifications & ownership</h2>
+            <p class="text-secondary small mb-4">Registered asset information. Fields not currently available in the database are marked as not provided.</p>
+            <div class="row g-4">
+              <div class="col-6 col-md-3"><div class="eq-info-label">Equipment name</div><div class="eq-info-value" id="eq-detail-name">—</div></div>
+              <div class="col-6 col-md-3"><div class="eq-info-label">Asset ID</div><div class="eq-info-value" id="eq-detail-id">—</div></div>
+              <div class="col-6 col-md-3"><div class="eq-info-label">Equipment type</div><div class="eq-info-value">Not provided</div></div>
+              <div class="col-6 col-md-3"><div class="eq-info-label">Manufacturer</div><div class="eq-info-value">Not provided</div></div>
+              <div class="col-6 col-md-3"><div class="eq-info-label">Model number</div><div class="eq-info-value">Not provided</div></div>
+              <div class="col-6 col-md-3"><div class="eq-info-label">Serial number</div><div class="eq-info-value">Not provided</div></div>
+              <div class="col-6 col-md-3"><div class="eq-info-label">Purchase date</div><div class="eq-info-value">Not provided</div></div>
+              <div class="col-6 col-md-3"><div class="eq-info-label">Installation date</div><div class="eq-info-value">Not provided</div></div>
+              <div class="col-6 col-md-3"><div class="eq-info-label">Department / usage</div><div class="eq-info-value" id="eq-detail-location">—</div></div>
+              <div class="col-6 col-md-3"><div class="eq-info-label">Warranty</div><div class="eq-info-value">Not provided</div></div>
+              <div class="col-6 col-md-3"><div class="eq-info-label">Registered status</div><div class="eq-info-value" id="eq-detail-status">—</div></div>
+              <div class="col-6 col-md-3"><div class="eq-info-label">Registered risk</div><div class="eq-info-value" id="eq-detail-risk">—</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mb-6">
+          <a class="btn btn-outline-secondary" href="@@webRoot/pages/industrial/equipment-monitoring.html">Back to equipment list</a>
+          <a class="btn btn-outline-primary" href="@@webRoot/pages/industrial/maintenance-intelligence.html">View maintenance priorities</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  @@include("../../partials/scripts.html")
+  <script src="@@webRoot/assets/js/vendors/sidebarnav.js"></script>
+  <script>
+    const EQ_API = window.IndustrialIQConfig.apiUrl("/api");
+    const EQ_ASSET_ID = new URLSearchParams(window.location.search).get("asset_id");
+
+    // Attach the signed-in user's JWT to protected maintenance API requests.
+    function eqAuthHeaders(extraHeaders) {
+      const token =
+        sessionStorage.getItem("industrialiq_access_token") ||
+        localStorage.getItem("industrialiq_access_token");
+
+      return Object.assign(
+        {},
+        extraHeaders || {},
+        token ? { Authorization: "Bearer " + token } : {}
+      );
+    }
+
+    function eqAuthError(response, data) {
+      if (response.status === 401) {
+        return "Your session is missing or has expired. Please sign in again.";
+      }
+      if (response.status === 403) {
+        return "Your account does not have permission to perform this action.";
+      }
+      return (data && data.detail) || "Request failed (" + response.status + ").";
+    }
+
+    function eqEscape(value) {
+      return String(value ?? "").replace(/[&<>"']/g, function (c) {
+        return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+      });
+    }
+
+    function eqMessage(message, isError) {
+      const el = document.getElementById("eq-message");
+      el.textContent = message;
+      el.className = "alert " + (isError ? "alert-danger" : "alert-info");
+    }
+
+    function eqStatusBadge(status) {
+      const value = String(status || "").toLowerCase();
+      if (value === "healthy" || value === "normal") return '<span class="badge text-success-emphasis bg-success-subtle">Healthy</span>';
+      if (value === "offline") return '<span class="badge text-secondary-emphasis bg-secondary-subtle">Offline</span>';
+      if (value === "high risk" || value === "critical") return '<span class="badge text-danger-emphasis bg-danger-subtle">' + eqEscape(status) + '</span>';
+      return '<span class="badge text-warning-emphasis bg-warning-subtle">' + eqEscape(status || "Needs attention") + '</span>';
+    }
+
+    function eqFormatDate(value) {
+      if (!value) return "Not recorded";
+      const date = new Date(value + (String(value).length === 10 ? "T00:00:00" : ""));
+      if (Number.isNaN(date.getTime())) return String(value);
+      return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    }
+
+    function eqFormatUsage(value, unit) {
+      if (value == null) return "—";
+      const units = {
+        operating_hours: "hours",
+        cycles: "cycles",
+        days: "days",
+        kilometres: "km"
+      };
+      return Number(value).toLocaleString() + " " + (units[unit] || unit || "units");
+    }
+
+    // Runtime display helpers. These are read-only and do not alter maintenance data.
+    function eqFormatSimulatedClock(hourValue) {
+      if (hourValue == null || !Number.isFinite(Number(hourValue))) return "—";
+      const totalSeconds = Math.floor(Math.max(0, Number(hourValue)) * 3600);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      return [hours, minutes, seconds].map(function (part) {
+        return String(part).padStart(2, "0");
+      }).join(":");
+    }
+
+    function eqRenderOperatingDays(days, simulatedWeekday) {
+      const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+      const allowed = Array.isArray(days) ? days : [];
+      document.getElementById("eq-operating-days-label").textContent =
+        allowed.length ? allowed.join(", ") : "No operating days configured";
+      document.getElementById("eq-operating-days").innerHTML = weekdays.map(function (day) {
+        const active = allowed.includes(day);
+        const today = simulatedWeekday === day;
+        return '<div class="text-center rounded px-2 py-2 flex-fill ' +
+          (active ? "bg-success-subtle text-success-emphasis" : "bg-body-tertiary text-secondary") +
+          '" style="min-width:0;' + (today ? "outline:1px solid var(--bs-primary);" : "") + '">' +
+          '<div class="small fw-semibold">' + day.slice(0, 3) + '</div>' +
+          '<div class="small">' + (active ? "ON" : "OFF") + '</div>' +
+          '</div>';
+      }).join("");
+    }
+
+    function eqNextOperatingDay(days, simulatedWeekday, simulatedHour, dailyHours, currentlyOperating) {
+      const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+      const allowed = Array.isArray(days) ? days : [];
+      const todayIndex = weekdays.indexOf(simulatedWeekday);
+      if (currentlyOperating) return "Operating now";
+      if (todayIndex < 0 || allowed.length === 0) return "Not configured";
+      if (allowed.includes(simulatedWeekday) && Number(simulatedHour) < Number(dailyHours)) {
+        return "Today";
+      }
+      for (let offset = 1; offset <= 7; offset++) {
+        const nextDay = weekdays[(todayIndex + offset) % 7];
+        if (allowed.includes(nextDay)) return nextDay;
+      }
+      return "Not configured";
+    }
+
+    function renderOperatingConfiguration(runtime) {
+      const status = runtime.status || "Unknown";
+      const statusElement = document.getElementById("eq-runtime-status");
+      statusElement.textContent = status;
+      statusElement.className = "badge " + (
+        status === "Running" ? "text-success-emphasis bg-success-subtle" :
+        status === "Scheduled Downtime" ? "text-warning-emphasis bg-warning-subtle" :
+        "text-secondary-emphasis bg-secondary-subtle"
+      );
+
+      if (!runtime.runtime_configured) {
+        ["eq-operating-frequency", "eq-daily-operating-hours", "eq-simulated-weekday",
+         "eq-simulated-time", "eq-lifetime-runtime", "eq-runtime-cycle-usage",
+         "eq-runtime-interval", "eq-next-operating-day"].forEach(function (id) {
+          document.getElementById(id).textContent = "Not configured";
+        });
+        eqRenderOperatingDays([], null);
+        document.getElementById("eq-runtime-note").textContent =
+          runtime.message || "Runtime configuration is not available for this equipment.";
+        return;
+      }
+
+      document.getElementById("eq-operating-frequency").textContent = runtime.operating_frequency || "—";
+      document.getElementById("eq-daily-operating-hours").textContent =
+        runtime.daily_operating_hours == null ? "—" : Number(runtime.daily_operating_hours).toLocaleString() + " hours";
+      document.getElementById("eq-simulated-weekday").textContent = runtime.simulated_weekday || "—";
+      document.getElementById("eq-simulated-time").textContent =
+        eqFormatSimulatedClock(runtime.simulated_hour_of_day);
+
+      // Lifetime runtime is cumulative and must never be reset by a service event.
+      document.getElementById("eq-lifetime-runtime").textContent =
+        runtime.lifetime_simulated_operating_hours == null ? "—" :
+        Number(runtime.lifetime_simulated_operating_hours).toLocaleString() + " hours";
+
+      const meterUnit = runtime.maintenance_meter_unit || "units";
+      const cycleUsage = runtime.maintenance_cycle_usage;
+      const interval = runtime.maintenance_interval;
+      document.getElementById("eq-runtime-cycle-usage").textContent =
+        cycleUsage == null ? "—" : Number(cycleUsage).toLocaleString() + " " + meterUnit;
+      document.getElementById("eq-runtime-interval").textContent =
+        interval == null ? "—" : Number(interval).toLocaleString() + " " + meterUnit;
+
+      document.getElementById("eq-next-operating-day").textContent = eqNextOperatingDay(
+        runtime.operating_days,
+        runtime.simulated_weekday,
+        runtime.simulated_hour_of_day,
+        runtime.daily_operating_hours,
+        Boolean(runtime.currently_operating)
+      );
+
+      eqRenderOperatingDays(runtime.operating_days, runtime.simulated_weekday);
+      document.getElementById("eq-runtime-note").textContent =
+        "Simulation mode: " + (runtime.speed || "accelerated runtime") +
+        ". These values are simulated and do not represent physical sensor telemetry.";
+    }
+
+    async function loadOperatingConfiguration() {
+      const statusElement = document.getElementById("eq-runtime-status");
+      try {
+        const response = await fetch(
+          EQ_API + "/equipment/" + encodeURIComponent(EQ_ASSET_ID) + "/runtime",
+          { headers: eqAuthHeaders(), cache: "no-store" }
+        );
+        const runtime = await response.json();
+        if (!response.ok) throw new Error(eqAuthError(response, runtime));
+        renderOperatingConfiguration(runtime);
+      } catch (error) {
+        statusElement.textContent = "Unavailable";
+        statusElement.className = "badge text-danger-emphasis bg-danger-subtle";
+        document.getElementById("eq-runtime-note").textContent =
+          "Unable to retrieve runtime configuration: " + error.message;
+      }
+    }
+
+    function renderMaintenanceDetails(data) {
+      const schedule = data.schedule;
+      const history = Array.isArray(data.history) ? data.history.slice() : [];
+      const previous = data.previous_service || history.find(function (event) {
+        return String(event.status || "").toLowerCase() === "completed";
+      }) || null;
+
+      const badge = document.getElementById("eq-schedule-badge");
+      const bar = document.getElementById("eq-schedule-bar");
+      setScheduleForm(schedule);
+
+      if (schedule) {
+        const progress = Math.max(0, Math.min(100, Number(schedule.progress_pct) || 0));
+        const unit = schedule.interval_unit;
+        badge.textContent = schedule.is_due ? "Service due" : "Configured";
+        badge.className = schedule.is_due
+          ? "badge text-danger-emphasis bg-danger-subtle"
+          : "badge text-success-emphasis bg-success-subtle";
+        bar.style.width = progress + "%";
+        bar.className = schedule.is_due ? "bg-danger" : (progress >= 80 ? "bg-warning" : "bg-success");
+        document.getElementById("eq-schedule-summary").textContent =
+          eqFormatUsage(schedule.current_usage, unit) + " used out of " +
+          eqFormatUsage(schedule.interval_value, unit) + " service interval.";
+        document.getElementById("eq-schedule-usage").textContent =
+          "Current usage: " + eqFormatUsage(schedule.current_usage, unit);
+        document.getElementById("eq-schedule-remaining").textContent =
+          "Remaining: " + eqFormatUsage(schedule.remaining_usage, unit);
+        const hourCycle = document.getElementById("eq-operating-hour-cycle");
+        if (unit === "operating_hours" && schedule.lifetime_operating_hours != null) {
+          hourCycle.hidden = false;
+          document.getElementById("eq-lifetime-hours").textContent = eqFormatUsage(schedule.lifetime_operating_hours, "operating_hours");
+          document.getElementById("eq-last-service-hours").textContent = eqFormatUsage(schedule.last_service_operating_hours, "operating_hours");
+          document.getElementById("eq-next-service-hours").textContent = eqFormatUsage(schedule.next_service_operating_hours, "operating_hours");
+        } else {
+          hourCycle.hidden = true;
+        }
+        if (unit === "operating_hours" && schedule.next_service_operating_hours != null) {
+          document.getElementById("eq-next-service").textContent =
+            eqFormatUsage(schedule.next_service_operating_hours, "operating_hours");
+          document.getElementById("eq-next-service-detail").textContent =
+            schedule.is_due
+              ? "The operating-hour maintenance threshold has been reached."
+              : eqFormatUsage(schedule.remaining_usage, unit) + " remaining until the next service target.";
+        } else {
+          document.getElementById("eq-next-service").textContent =
+            schedule.next_service_date ? eqFormatDate(schedule.next_service_date) : "Not scheduled";
+          document.getElementById("eq-next-service-detail").textContent =
+            schedule.is_due ? "The configured service interval is due." :
+            (schedule.remaining_usage != null
+              ? eqFormatUsage(schedule.remaining_usage, unit) + " remaining in the service interval."
+              : "Next service date from the registered schedule.");
+        }
+      } else {
+        badge.textContent = "Not configured";
+        badge.className = "badge text-secondary-emphasis bg-secondary-subtle";
+        bar.style.width = "0%";
+        bar.className = "bg-secondary";
+        document.getElementById("eq-schedule-summary").textContent =
+          "No maintenance schedule is configured for this equipment.";
+        document.getElementById("eq-schedule-usage").textContent = "Current usage: —";
+        document.getElementById("eq-schedule-remaining").textContent = "Remaining: —";
+        document.getElementById("eq-operating-hour-cycle").hidden = true;
+        document.getElementById("eq-next-service").textContent = "Not scheduled";
+        document.getElementById("eq-next-service-detail").textContent =
+          "A maintenance schedule must be configured.";
+      }
+
+      if (previous) {
+        document.getElementById("eq-previous-service").textContent =
+          eqFormatDate(previous.event_date || previous.service_date || (schedule && schedule.last_service_date));
+        document.getElementById("eq-previous-service-detail").textContent =
+          [previous.event_type, previous.description, previous.status]
+            .filter(Boolean).join(" · ") || "Completed maintenance recorded.";
+      } else if (schedule && schedule.last_service_date) {
+        document.getElementById("eq-previous-service").textContent = eqFormatDate(schedule.last_service_date);
+        document.getElementById("eq-previous-service-detail").textContent =
+          "Last service date stored in the maintenance schedule.";
+      } else {
+        document.getElementById("eq-previous-service").textContent = "Not recorded";
+        document.getElementById("eq-previous-service-detail").textContent =
+          "No completed maintenance event is available.";
+      }
+
+      
+const timeline = document.getElementById("eq-maintenance-timeline");
+const registration = document.createElement("div");
+registration.className = "eq-timeline-item completed";
+
+const registrationText =
+  document.getElementById("eq-registration-event")?.textContent ||
+  "Equipment is present in the equipment registry.";
+
+registration.innerHTML =
+  '<div class="fw-semibold">Equipment registered</div>' +
+  '<div class="small text-secondary" id="eq-registration-event">' +
+  eqEscape(registrationText) +
+  '</div>';
+
+
+      const items = [registration];
+      history.sort(function (a, b) {
+        // Show events in the order they were recorded, not by the manually
+        // entered service date. This keeps the latest saved service on top.
+        const recordedA = String(a.created_at || a.event_date || "");
+        const recordedB = String(b.created_at || b.event_date || "");
+        return recordedB.localeCompare(recordedA) || Number(b.id || 0) - Number(a.id || 0);
+      });
+      if (history.length) {
+        history.forEach(function (event) {
+          const item = document.createElement("div");
+          item.className = "eq-timeline-item " +
+            (String(event.status || "").toLowerCase() === "completed" ? "completed" : "");
+          const title = event.event_type
+            ? String(event.event_type).replace(/_/g, " ")
+            : "Maintenance event";
+          const detail = [
+            eqFormatDate(event.event_date || event.created_at),
+            event.status,
+            event.description,
+            event.performed_by ? "By " + event.performed_by : ""
+          ].filter(Boolean).join(" · ");
+          item.innerHTML = '<div class="fw-semibold">' + eqEscape(title) +
+            '</div><div class="small text-secondary">' + eqEscape(detail) + '</div>';
+          items.push(item);
+        });
+      } else {
+        const empty = document.createElement("div");
+        empty.className = "eq-timeline-item";
+        empty.innerHTML = '<div class="fw-semibold">Maintenance history</div><div class="small text-secondary">No maintenance events recorded.</div>';
+        items.push(empty);
+      }
+
+      if (schedule && schedule.next_service_date) {
+        const next = document.createElement("div");
+        next.className = "eq-timeline-item pending";
+        next.innerHTML = '<div class="fw-semibold">Next scheduled maintenance</div><div class="small text-secondary">' +
+          eqEscape(eqFormatDate(schedule.next_service_date)) + '</div>';
+        items.push(next);
+      }
+      timeline.replaceChildren.apply(timeline, items);
+      document.getElementById("eq-timeline-note").textContent =
+        history.length + " maintenance event(s) retrieved from the maintenance history API.";
+    }
+
+    function setScheduleForm(schedule) {
+      const configured = Boolean(schedule);
+      document.getElementById("eq-interval-value").value = configured ? schedule.interval_value : "";
+      document.getElementById("eq-interval-unit").value = configured ? schedule.interval_unit : "operating_hours";
+      document.getElementById("eq-current-usage").value = configured ? schedule.current_usage : 0;
+      document.getElementById("eq-last-service-date").value = configured ? (schedule.last_service_date || "") : "";
+      document.getElementById("eq-next-service-date").value = configured ? (schedule.next_service_date || "") : "";
+      document.getElementById("eq-schedule-notes").value = configured ? (schedule.notes || "") : "";
+      document.getElementById("eq-usage-value").value = configured ? schedule.current_usage : "";
+      document.getElementById("eq-toggle-schedule-form").textContent = configured ? "Edit schedule" : "Configure schedule";
+      document.getElementById("eq-toggle-usage-form").disabled = !configured;
+      document.getElementById("eq-toggle-service-form").disabled = !configured;
+      if (!document.getElementById("eq-service-event-date").value) {
+        document.getElementById("eq-service-event-date").value = new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    async function eqSaveSchedule(event) {
+      event.preventDefault();
+      const button = document.getElementById("eq-save-schedule");
+      button.disabled = true;
+      try {
+        const payload = {
+          interval_value: Number(document.getElementById("eq-interval-value").value),
+          interval_unit: document.getElementById("eq-interval-unit").value,
+          current_usage: Number(document.getElementById("eq-current-usage").value),
+          last_service_date: document.getElementById("eq-last-service-date").value || null,
+          next_service_date: document.getElementById("eq-next-service-date").value || null,
+          notes: document.getElementById("eq-schedule-notes").value.trim() || null
+        };
+        const response = await fetch(EQ_API + "/equipment/" + encodeURIComponent(EQ_ASSET_ID) + "/maintenance/schedule", {
+          method: "PUT",
+          headers: eqAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(eqAuthError(response, data));
+        document.getElementById("eq-schedule-form").classList.add("d-none");
+        eqMessage("Maintenance schedule saved successfully.", false);
+        await loadEquipmentDetails();
+      } catch (error) {
+        eqMessage("Unable to save schedule: " + error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function eqSaveUsage(event) {
+      event.preventDefault();
+      const button = document.querySelector("#eq-usage-form button[type='submit']");
+      button.disabled = true;
+      try {
+        const response = await fetch(EQ_API + "/equipment/" + encodeURIComponent(EQ_ASSET_ID) + "/maintenance/usage", {
+          method: "PATCH",
+          headers: eqAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ current_usage: Number(document.getElementById("eq-usage-value").value) })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(eqAuthError(response, data));
+        document.getElementById("eq-usage-form").classList.add("d-none");
+        eqMessage("Maintenance usage updated successfully.", false);
+        await loadEquipmentDetails();
+      } catch (error) {
+        eqMessage("Unable to update usage: " + error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function eqSaveService(event) {
+      event.preventDefault();
+      const button = document.getElementById("eq-save-service");
+      button.disabled = true;
+      try {
+        const payload = {
+          event_date: document.getElementById("eq-service-event-date").value,
+          event_type: "preventive_service",
+          description: document.getElementById("eq-service-description").value.trim(),
+          performed_by: document.getElementById("eq-service-performed-by").value.trim() || null,
+          status: "Completed",
+          equipment_status: document.getElementById("eq-service-equipment-status").value
+        };
+        const response = await fetch(EQ_API + "/equipment/" + encodeURIComponent(EQ_ASSET_ID) + "/maintenance/history", {
+          method: "POST",
+          headers: eqAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(eqAuthError(response, data));
+        document.getElementById("eq-service-form").classList.add("d-none");
+        document.getElementById("eq-service-description").value = "Preventive maintenance completed.";
+        document.getElementById("eq-service-equipment-status").value = "";
+        eqMessage(
+          "Completed service recorded. Equipment status updated to " +
+          (data.equipment_status || payload.equipment_status) +
+          ". The maintenance interval has restarted; lifetime operating hours were retained.",
+          false
+        );
+        await loadEquipmentDetails();
+      } catch (error) {
+        eqMessage("Unable to record service: " + error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function loadEquipmentDetails() {
+      if (!EQ_ASSET_ID) {
+        eqMessage("No asset ID was provided. Return to Equipment Monitoring and select an equipment item.", true);
+        document.getElementById("eq-title").textContent = "Equipment not selected";
+        return;
+      }
+
+      try {
+        const response = await fetch(EQ_API + "/equipment");
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Equipment request failed.");
+
+        const asset = (data.equipment || []).find(function (item) {
+          return String(item.asset_id).toLowerCase() === EQ_ASSET_ID.toLowerCase();
+        });
+
+        if (!asset) {
+          throw new Error("No equipment record found for asset ID " + EQ_ASSET_ID + ".");
+        }
+
+        document.title = "IndustrialIQ | " + asset.name;
+        document.getElementById("eq-title").textContent = asset.name;
+        document.getElementById("eq-subtitle").textContent = "Equipment profile and maintenance information for " + asset.name + ".";
+        document.getElementById("eq-source-label").textContent = "SQLite equipment registry";
+        document.getElementById("eq-asset-id").textContent = asset.asset_id || "—";
+        document.getElementById("eq-location").textContent = asset.line || "—";
+        document.getElementById("eq-health-inline").textContent = asset.health_pct == null ? "—" : asset.health_pct + "%";
+        document.getElementById("eq-risk").textContent = asset.risk_level || "Not provided";
+        document.getElementById("eq-status-badge").innerHTML = eqStatusBadge(asset.status);
+        document.getElementById("eq-health").textContent = asset.health_pct == null ? "—" : Number(asset.health_pct).toFixed(0) + "%";
+        document.getElementById("eq-health-label").textContent = asset.status || "Unknown";
+        document.getElementById("eq-health-bar").style.width = Math.max(0, Math.min(100, Number(asset.health_pct) || 0)) + "%";
+        document.getElementById("eq-health-bar").className = Number(asset.health_pct) <= 70 ? "bg-warning" : "bg-success";
+        document.getElementById("eq-temperature").textContent = asset.temperature_c == null ? "—" : Number(asset.temperature_c).toFixed(1) + " °C";
+        document.getElementById("eq-vibration").textContent = asset.vibration_mm_s == null ? "—" : Number(asset.vibration_mm_s).toFixed(1) + " mm/s";
+        document.getElementById("eq-detail-name").textContent = asset.name || "—";
+        document.getElementById("eq-detail-id").textContent = asset.asset_id || "—";
+        document.getElementById("eq-detail-location").textContent = asset.line || "—";
+        document.getElementById("eq-detail-status").textContent = asset.status || "—";
+        document.getElementById("eq-detail-risk").textContent = asset.risk_level || "—";
+        document.getElementById("eq-registration-event").textContent = "Asset " + asset.asset_id + " is present in the equipment registry.";
+        const isRetired = String(asset.status || "").trim().toLowerCase() === "retired";
+        document.getElementById("eq-toggle-schedule-form").disabled = isRetired;
+        document.getElementById("eq-toggle-usage-form").disabled = isRetired;
+        document.getElementById("eq-toggle-service-form").disabled = isRetired;
+        if (isRetired) {
+          document.getElementById("eq-toggle-schedule-form").textContent = "Archived equipment";
+          document.getElementById("eq-schedule-form").classList.add("d-none");
+          document.getElementById("eq-usage-form").classList.add("d-none");
+          document.getElementById("eq-service-form").classList.add("d-none");
+        }
+
+        const encodedAssetId = encodeURIComponent(EQ_ASSET_ID);
+        const maintenanceResponse = await fetch(
+          EQ_API + "/equipment/" + encodedAssetId + "/maintenance",
+          { headers: eqAuthHeaders() }
+        );
+        const maintenanceData = await maintenanceResponse.json();
+        if (!maintenanceResponse.ok) {
+          throw new Error(eqAuthError(maintenanceResponse, maintenanceData));
+        }
+        renderMaintenanceDetails(maintenanceData);
+        await loadOperatingConfiguration();
+
+        try {
+          const overviewResponse = await fetch(
+            EQ_API + "/maintenance/overview",
+            { headers: eqAuthHeaders() }
+          );
+          if (overviewResponse.ok) {
+            const overview = await overviewResponse.json();
+            const item = (overview.maintenance_queue || []).find(function (row) {
+              return String(row.equipment_id).toLowerCase() === EQ_ASSET_ID.toLowerCase();
+            });
+            if (item) {
+              document.getElementById("eq-urgency").textContent = item.maintenance_urgency || "—";
+              document.getElementById("eq-priority").textContent = item.priority_score ?? "—";
+            }
+          } else {
+            throw new Error("Maintenance overview request failed.");
+          }
+        } catch (overviewError) {
+          document.getElementById("eq-urgency").textContent = "Unavailable";
+          document.getElementById("eq-priority").textContent = "—";
+        }
+
+      } catch (error) {
+        eqMessage("Unable to load equipment details: " + error.message, true);
+        document.getElementById("eq-title").textContent = "Equipment details unavailable";
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      document.getElementById("eq-refresh").addEventListener("click", loadEquipmentDetails);
+      document.getElementById("eq-schedule-form").addEventListener("submit", eqSaveSchedule);
+      document.getElementById("eq-usage-form").addEventListener("submit", eqSaveUsage);
+      document.getElementById("eq-service-form").addEventListener("submit", eqSaveService);
+      document.getElementById("eq-toggle-service-form").addEventListener("click", function () {
+        document.getElementById("eq-service-form").classList.toggle("d-none");
+        document.getElementById("eq-schedule-form").classList.add("d-none");
+        document.getElementById("eq-usage-form").classList.add("d-none");
+      });
+      document.getElementById("eq-cancel-service").addEventListener("click", function () {
+        document.getElementById("eq-service-form").classList.add("d-none");
+      });
+      document.getElementById("eq-toggle-schedule-form").addEventListener("click", function () {
+        document.getElementById("eq-schedule-form").classList.toggle("d-none");
+        document.getElementById("eq-usage-form").classList.add("d-none");
+      });
+      document.getElementById("eq-toggle-usage-form").addEventListener("click", function () {
+        document.getElementById("eq-usage-form").classList.toggle("d-none");
+        document.getElementById("eq-schedule-form").classList.add("d-none");
+      });
+      document.getElementById("eq-cancel-schedule").addEventListener("click", function () {
+        document.getElementById("eq-schedule-form").classList.add("d-none");
+      });
+      document.getElementById("eq-cancel-usage").addEventListener("click", function () {
+        document.getElementById("eq-usage-form").classList.add("d-none");
+      });
+      loadEquipmentDetails();
+    });
+  </script>
+</body>
+</html>
